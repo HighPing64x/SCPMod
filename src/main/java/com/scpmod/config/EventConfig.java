@@ -46,6 +46,13 @@ public final class EventConfig {
 		} catch (Exception e) {
 			ScpMod.LOGGER.error("[scpmod] failed to load event config", e);
 		}
+		instance.sanitize();
+	}
+
+	/** 修正非法数值（负的警告时长会让事件状态机卡死）。 */
+	private void sanitize() {
+		breachWarningSeconds = Math.max(1, Math.min(20 * 60, breachWarningSeconds));
+		containedDisplaySeconds = Math.max(1, Math.min(300, containedDisplaySeconds));
 	}
 
 	public static void save() {

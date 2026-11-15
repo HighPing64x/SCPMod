@@ -65,6 +65,33 @@ public final class AnomalyConfig {
 		} catch (Exception e) {
 			ScpMod.LOGGER.error("[scpmod] failed to load anomaly config", e);
 		}
+		instance.sanitize();
+	}
+
+	/**
+	 * 修正非法数值：JSON 里手改出 NaN / 负数 / 过大值会让异常行为彻底失控
+	 * （例如 maxStep 为 NaN 会导致移动计算全部变成 NaN，实体卡死）。
+	 */
+	private void sanitize() {
+		observationFovDegrees = clamp(observationFovDegrees, 10.0, 170.0, 100.0);
+		viewDistance = clamp(viewDistance, 4.0, 256.0, 40.0);
+		closeRangeObserved = clamp(closeRangeObserved, 0.0, 16.0, 3.0);
+		maxStep = clamp(maxStep, 0.05, 64.0, 12.0);
+		killRange = clamp(killRange, 0.5, 16.0, 2.5);
+		if (!Float.isFinite(neckSnapDamage) || neckSnapDamage <= 0.0F || neckSnapDamage > 100000.0F) {
+			neckSnapDamage = 1000.0F;
+		}
+		respawnProtectionSeconds = (int) clamp(respawnProtectionSeconds, 0.0, 300.0, 5.0);
+		ambientWarningRange = clamp(ambientWarningRange, 0.0, 256.0, 32.0);
+		ambientWarningHysteresis = clamp(ambientWarningHysteresis, 0.0, 64.0, 4.0);
+		attackCooldownTicks = (int) clamp(attackCooldownTicks, 1.0, 20 * 60, 20.0);
+	}
+
+	private static double clamp(double value, double min, double max, double fallback) {
+		if (!Double.isFinite(value)) {
+			return fallback;
+		}
+		return Math.max(min, Math.min(max, value));
 	}
 
 	public static void save() {

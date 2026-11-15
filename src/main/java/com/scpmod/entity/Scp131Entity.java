@@ -199,7 +199,11 @@ public class Scp131Entity extends PathfinderMob {
 		if (this.distanceToSqr(target) > 24.0D * 24.0D) {
 			return false;
 		}
-		// 视线方向朝向目标即可（眼豆没有「眨眼」，一直盯着看）。
+		// 已进入「看守」状态（isWarning）时，即使转身还没完成也算在看——
+		// 否则眼豆刚发现 173 的那一两 tick 会漏判，让 173 趁机移动。
+		if (this.isWarning()) {
+			return true;
+		}
 		net.minecraft.world.phys.Vec3 toTarget = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D)
 				.subtract(this.getEyePosition()).normalize();
 		return this.getViewVector(1.0F).dot(toTarget) > 0.6D;
@@ -272,6 +276,10 @@ public class Scp131Entity extends PathfinderMob {
 			if (player == null || !player.isAlive() || player.isSpectator()) {
 				return false;
 			}
+			// 玩家换维度后 distanceToSqr 仍是跨维度的数值，会导致寻路目标永远不可达，这里直接跳过。
+			if (player.level() != this.bean.level()) {
+				return false;
+			}
 			// 有 173 在附近时优先「看守」，不跟着跑。
 			if (this.bean.isWarning()) {
 				return false;
@@ -286,6 +294,7 @@ public class Scp131Entity extends PathfinderMob {
 		@Override
 		public boolean canContinueToUse() {
 			return this.owner != null && this.owner.isAlive() && !this.bean.isWarning()
+					&& this.owner.level() == this.bean.level()
 					&& this.bean.distanceToSqr(this.owner) > (double) (this.stopDistance * this.stopDistance);
 		}
 

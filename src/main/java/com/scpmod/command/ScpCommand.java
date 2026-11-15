@@ -116,6 +116,12 @@ public final class ScpCommand {
 							ServerPlayer player = context.getSource().getPlayerOrException();
 							ServerLevel level = context.getSource().getLevel();
 							BlockPos origin = player.blockPosition().below();
+							// 边界保护：站点高度可能超出当前维度范围，避免 setBlock 抛出异常。
+							if (origin.getY() + StationBlueprint.HEIGHT >= level.getMaxY()
+									|| origin.getY() - 1 <= level.getMinY()) {
+								context.getSource().sendFailure(Component.translatable("command.scpmod.station.out_of_bounds"));
+								return 0;
+							}
 							StationBlueprint.Site site = StationBlueprint.generate(level.getRandom());
 							for (StationBlueprint.Op op : site.ops()) {
 								level.setBlock(origin.offset(op.x(), op.y(), op.z()), op.state(), 3);

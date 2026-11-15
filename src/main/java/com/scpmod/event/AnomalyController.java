@@ -443,6 +443,10 @@ public final class AnomalyController {
 
 	private static List<BlockPos> findPath(ServerLevel level, BlockPos start, BlockPos goal) {
 		int radius = 12;
+		// 目标超出搜索半径时空跑 800 次纯属浪费，直接返回空路径（由 stall 处理）。
+		if (start.distManhattan(goal) > radius) {
+			return new ArrayList<>();
+		}
 		Map<BlockPos, BlockPos> cameFrom = new HashMap<>();
 		ArrayDeque<BlockPos> queue = new ArrayDeque<>();
 		queue.add(start);

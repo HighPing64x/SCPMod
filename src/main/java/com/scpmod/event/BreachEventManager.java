@@ -132,8 +132,14 @@ public final class BreachEventManager {
 				}
 			}
 			case BREACHED -> {
+				// 世界卸载 / 服务器切换后 activeLevel 会失效，此时继续空转会导致
+				// boss 条与状态永久残留，这里直接安全重置。
+				if (activeLevel == null || activeLevel.getServer() == null) {
+					reset();
+					return;
+				}
 				breachedTicks++;
-				if (activeLevel != null && breachedTicks % (20 * 30) == 0) {
+				if (breachedTicks % (20 * 30) == 0) {
 					broadcast(Component.translatable("message.scpmod.event.stillbreached", breachedSeconds()));
 				}
 			}

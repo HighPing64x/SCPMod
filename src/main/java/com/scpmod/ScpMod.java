@@ -15,6 +15,7 @@ import com.scpmod.content.ModSounds;
 import com.scpmod.content.ModStructures;
 import com.scpmod.event.AnomalyController;
 import com.scpmod.event.BreachEventManager;
+import com.scpmod.event.ScpModStats;
 import com.scpmod.event.Scp006Events;
 import com.scpmod.event.ServerTickHandler;
 import com.scpmod.scp.ScpRegistry;
@@ -44,6 +45,7 @@ public class ScpMod implements ModInitializer {
 	public void onInitialize() {
 		ScpModConfig.load();
 		EventConfig.load();
+		ScpModStats.load();
 		AnomalyConfig.load();
 
 		ModFluids.register();
