@@ -39,7 +39,7 @@ public class KantCounterItem extends Item {
 		}
 		serverPlayer.getCooldowns().addCooldown(stack, 20);
 
-		double ambient = HumeField.get(level);
+		double ambient = HumeField.getAt(level, serverPlayer.blockPosition());
 		double own = PlayerHume.get(serverPlayer);
 		serverPlayer.sendSystemMessage(Component.literal("── 康德计数器 ──").withStyle(ChatFormatting.GOLD));
 		serverPlayer.sendSystemMessage(Component.literal("环境休谟：" + Hume.format(ambient))

@@ -52,12 +52,10 @@ public class LssPanelBlock extends Block {
 		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
 			// 原文：斯克兰顿博士用这台面板记录自己的经历。
 			com.scpmod.event.LssLog.play(serverPlayer);
-			// 读满一轮（7 条）后，面板开始「不稳定」——再次右键就有机会被弹回去，
-			// 对应原文中那次意外副作用导致面板与记录一同返回。
+			// 面板只负责记录，**不作为出口**——玩家需要在黑暗中寻找新虫洞。
 			if (com.scpmod.event.LssLog.cyclesCompleted(serverPlayer) >= 1) {
 				serverPlayer.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
-						"message.scpmod.lss.unstable"));
-				com.scpmod.event.Scp3001Handler.leave(serverPlayer);
+						"message.scpmod.lss.no_exit"));
 			}
 		}
 		return net.minecraft.world.InteractionResult.SUCCESS;

@@ -10,8 +10,16 @@ package com.scpmod.hume;
 public final class Hume {
 	/** 常态基准。 */
 public static final double BASELINE = 100.0D;
-	/** SCP-3001 的环境休谟。 */
-	public static final double SCP_3001 = 3.2D;
+	/** 主世界（基准）。 */
+	public static final double OVERWORLD = 100.0D;
+	/** 下界：现实稍弱。 */
+	public static final double NETHER = 75.0D;
+	/** 末地：现实明显偏弱。 */
+	public static final double END = 50.0D;
+	/** 末地外岛虚空：接近崩坏。 */
+	public static final double END_VOID = 12.0D;
+	/** SCP-3001 的环境休谟（原文即为 0.032）。 */
+	public static final double SCP_3001 = 0.032D;
 
 	private Hume() {
 	}
@@ -49,8 +57,11 @@ public static final double BASELINE = 100.0D;
 		return "现实扭曲者级";
 	}
 
-	/** 格式化显示，例如 "100.0 (正常)"。 */
+	/** 格式化显示：大数值保留 1 位小数，极小值（<1）保留 3 位。 */
 	public static String format(double hume) {
-		return String.format(java.util.Locale.ROOT, "%.1f (%s)", hume, grade(hume));
+		String number = hume < 1.0D
+				? String.format(java.util.Locale.ROOT, "%.3f", hume)
+				: String.format(java.util.Locale.ROOT, "%.1f", hume);
+		return number + " (" + grade(hume) + ")";
 	}
 }

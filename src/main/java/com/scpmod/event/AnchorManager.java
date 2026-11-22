@@ -40,6 +40,41 @@ public final class AnchorManager {
 		return true;
 	}
 
+	/** 核心区半径：此范围内休谟被完全固定在基准值。 */
+	private static final double CORE_RADIUS = 6.0D;
+
+	/**
+	 * 该位置受到的「锚定强度」0~1（0 = 无影响，1 = 完全固定）。
+	 *
+	 * <p>距离越近越强：核心区（6 格）内为 1.0，之后到作用半径线性衰减到 0。
+	 */
+	public static double strengthAt(ServerLevel level, BlockPos pos) {
+		if (ACTIVE.isEmpty()) {
+			return 0.0D;
+		}
+		double radius = radius();
+		double best = 0.0D;
+		for (AnchorKey key : ACTIVE) {
+			if (!key.dimension().equals(level.dimension())) {
+				continue;
+			}
+			BlockPos anchor = BlockPos.of(key.pos());
+			double dx = anchor.getX() + 0.5D - (pos.getX() + 0.5D);
+			double dy = anchor.getY() + 0.5D - (pos.getY() + 0.5D);
+			double dz = anchor.getZ() + 0.5D - (pos.getZ() + 0.5D);
+			double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+			if (dist > radius) {
+				continue;
+			}
+			// 核心区完全固定；过渡区线性衰减
+			double strength = dist <= CORE_RADIUS
+					? 1.0D
+					: 1.0D - (dist - CORE_RADIUS) / Math.max(0.001D, radius - CORE_RADIUS);
+			best = Math.max(best, strength);
+		}
+		return best;
+	}
+
 	/** 该位置是否被任一激活的锚覆盖。 */
 	public static boolean isAnchored(ServerLevel level, BlockPos pos) {
 		if (ACTIVE.isEmpty()) {

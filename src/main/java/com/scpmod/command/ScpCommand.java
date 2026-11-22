@@ -109,7 +109,11 @@ public final class ScpCommand {
 						.then(Commands.literal("scranton_anchor")
 								.executes(context -> giveItem(context, new ItemStack(ModItems.SCRANTON_ANCHOR, 1))))
 						.then(Commands.literal("broken_entry")
-								.executes(context -> giveItem(context, new ItemStack(ModItems.BROKEN_ENTRY, 1)))))
+								.executes(context -> giveItem(context, new ItemStack(ModItems.BROKEN_ENTRY, 1))))
+						.then(Commands.literal("lss_device")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.LSS_DEVICE, 1))))
+						.then(Commands.literal("wormhole")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.WORMHOLE, 1)))))
 				.then(Commands.literal("look").executes(context -> {
 					ServerPlayer player = context.getSource().getPlayerOrException();
 					HitResult hit = player.pick(6.0D, 0.0F, false);

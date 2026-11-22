@@ -131,11 +131,18 @@
 	"message.scpmod.lss.log.6": "I don't need to eat to survive. It hurts... but I don't think I'll die.",
 	"message.scpmod.lss.log.7": "I need to keep records. Maybe someday some poor bastard will end up like me. Or maybe... if I can send it out, it might stop this from happening again.",
 	"message.scpmod.scp3001.left": "The panel's red light flares - you are yanked back into reality.",
-	"message.scpmod.lss.unstable": "The panel flares violently, and something drags you out of the blank.",
 	"message.scpmod.hume.low_zone": "Your reality is being diluted by this place - but you are still alive.",
 	"message.scpmod.hume.grace": "The Hume difference is tearing at your body... you must recover soon.",
 	"message.scpmod.unit.sampled": "You took a sample of %s from the containment unit.",
 	"message.scpmod.unit.sample_hint": "(Sneak + right-click to take a sample)",
 	"block.scpmod.broken_entry": "Class-C Broken Entry",
-	"message.scpmod.entry.hint": "A seam has opened in the air - step in and it will pull you through."
+	"message.scpmod.entry.hint": "A seam has opened in the air - step in and it will pull you through.",
+	"block.scpmod.lss_device": "Lang-Scranton Stabilizer (LSS)",
+	"block.scpmod.wormhole": "New Wormhole",
+	"message.scpmod.lss.start": "The stabilizer starts screaming. Readings are spiking.",
+	"message.scpmod.lss.in_3001": "This machine means nothing here.",
+	"message.scpmod.lss.no_exit": "The panel only records. The real exit is somewhere out in the dark.",
+	"hud.scpmod.hume.title": "HUME INDEX",
+	"message.scpmod.scp3001.title": "You feel yourself dissolving",
+	"message.scpmod.scp3001.subtitle": "You must quickly find a Class-C wormhole nearby"
 }

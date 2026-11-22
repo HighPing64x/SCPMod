@@ -3,10 +3,12 @@ package com.scpmod.content;
 import com.scpmod.ScpMod;
 import com.scpmod.block.BrokenEntryBlock;
 import com.scpmod.block.ContainmentUnitBlock;
+import com.scpmod.block.LssDeviceBlock;
 import com.scpmod.block.LssPanelBlock;
 import com.scpmod.block.ScrantonAnchorBlock;
 import com.scpmod.block.Scp006LiquidBlock;
 import com.scpmod.block.TerminalBlock;
+import com.scpmod.block.WormholeBlock;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -37,6 +39,13 @@ public final class ModBlocks {
 			BlockBehaviour.Properties.of().strength(6.0F, 1200.0F).sound(SoundType.METAL).noOcclusion());
 	public static final Block TERMINAL = register("terminal", TerminalBlock::new,
 			BlockBehaviour.Properties.of().strength(4.0F, 1200.0F).sound(SoundType.METAL).noOcclusion());
+	public static final Block LSS_DEVICE = register("lss_device", LssDeviceBlock::new,
+			BlockBehaviour.Properties.of().strength(4.0F, 1200.0F).sound(SoundType.METAL)
+					.lightLevel(state -> 9));
+	public static final Block WORMHOLE = register("wormhole", WormholeBlock::new,
+			BlockBehaviour.Properties.of().strength(-1.0F, 3600000.0F).sound(SoundType.GLASS)
+					.noCollision().noOcclusion().lightLevel(state -> 15)
+					.randomTicks());
 	public static final Block BROKEN_ENTRY = register("broken_entry", BrokenEntryBlock::new,
 			BlockBehaviour.Properties.of().strength(3.0F, 600.0F).sound(SoundType.GLASS)
 					.noCollision().lightLevel(state -> 11).noOcclusion());

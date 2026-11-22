@@ -26,8 +26,36 @@ public final class PlayerHume {
 		return player.getAttachedOrCreate(VALUE, () -> Hume.BASELINE);
 	}
 
+	/** 上次同步的值，避免每 tick 重复推送。 */
+	private static final java.util.Map<java.util.UUID, Double> LAST_SYNCED = new java.util.HashMap<>();
+
 	public static void set(Player player, double hume) {
-		player.setAttached(VALUE, Math.max(0.0D, Math.min(2000.0D, hume)));
+		double clamped = Math.max(0.0D, Math.min(2000.0D, hume));
+		player.setAttached(VALUE, clamped);
+		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+			Double last = LAST_SYNCED.get(serverPlayer.getUUID());
+			// 变化超过 0.05 就强制同步一次，保证客户端 HUD 及时刷新
+			if (last == null || Math.abs(last - clamped) > 0.05D) {
+				LAST_SYNCED.put(serverPlayer.getUUID(), clamped);
+				net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(serverPlayer,
+						new HumeSyncPayload(clamped));
+			}
+		}
+	}
+
+	/** 客户端收到的休谟值（由 HumeSyncPayload 更新）。 */
+	private static double clientValue = Hume.BASELINE;
+
+	public static void setClientValue(double value) {
+		clientValue = value;
+	}
+
+	public static double getClientValue() {
+		return clientValue;
+	}
+
+	public static void forgetSync(java.util.UUID uuid) {
+		LAST_SYNCED.remove(uuid);
 	}
 
 	/** 客户端只读（可能尚未同步）。 */

@@ -47,6 +47,8 @@ public final class ModCreativeTabs {
 					output.accept(ModItems.SCRANTON_ANCHOR);
 					output.accept(ModItems.LSS_PANEL);
 					output.accept(ModItems.BROKEN_ENTRY);
+					output.accept(ModItems.LSS_DEVICE);
+					output.accept(ModItems.WORMHOLE);
 				})
 				.build());
 

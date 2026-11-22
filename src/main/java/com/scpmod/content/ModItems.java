@@ -31,6 +31,8 @@ public final class ModItems {
 	public static final Item LSS_PANEL = registerBlockItem("lss_panel", ModBlocks.LSS_PANEL);
 	public static final Item SCRANTON_ANCHOR = registerBlockItem("scranton_anchor", ModBlocks.SCRANTON_ANCHOR);
 	public static final Item BROKEN_ENTRY = registerBlockItem("broken_entry", ModBlocks.BROKEN_ENTRY);
+	public static final Item LSS_DEVICE = registerBlockItem("lss_device", ModBlocks.LSS_DEVICE);
+	public static final Item WORMHOLE = registerBlockItem("wormhole", ModBlocks.WORMHOLE);
 	public static final Item KANT_COUNTER = registerItem("kant_counter",
 			properties -> new KantCounterItem(properties.stacksTo(1)));
 	public static final Item SCP_DOCUMENT = registerItem("scp_document",

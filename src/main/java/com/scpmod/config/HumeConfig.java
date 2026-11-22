@@ -24,8 +24,10 @@ public final class HumeConfig {
 	/** 血量上限最低比例。 */
 	public double minHealthRatio = 0.15D;
 	/** 自身低于此值 + 环境高于 collapseAmbient → 崩断死亡。 */
-	public double collapseOwn = 15.0D;
-	public double collapseAmbient = 200.0D;
+	/** 崩断判定：环境/自身 休谟比值达到此值即死亡（默认 40：自身被稀释到环境的 1/40）。 */
+	public double collapseRatio = 40.0D;
+	/** 低于此环境休谟视为「低休谟区」，不削减血量上限。 */
+	public double lowZoneThreshold = 50.0D;
 	/** SCP-3001 的环境休谟。 */
 	public double scp3001Hume = Hume.SCP_3001;
 	/** 现实锚作用半径（格）。 */
@@ -66,8 +68,8 @@ public final class HumeConfig {
 		maxRate = clamp(maxRate, 0.001D, 1.0D, 0.35D);
 		harmThreshold = clamp(harmThreshold, 1.0D, 99.0D, 40.0D);
 		minHealthRatio = clamp(minHealthRatio, 0.01D, 1.0D, 0.15D);
-		collapseOwn = clamp(collapseOwn, 0.1D, 99.0D, 15.0D);
-		collapseAmbient = clamp(collapseAmbient, 101.0D, 1000.0D, 200.0D);
+		collapseRatio = clamp(collapseRatio, 2.0D, 1000.0D, 40.0D);
+		lowZoneThreshold = clamp(lowZoneThreshold, 0.0D, 99.0D, 50.0D);
 		scp3001Hume = clamp(scp3001Hume, 0.0D, 100.0D, Hume.SCP_3001);
 		anchorRadius = clamp(anchorRadius, 1.0D, 256.0D, 32.0D);
 	}
