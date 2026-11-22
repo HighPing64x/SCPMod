@@ -50,6 +50,21 @@ public class ContainmentUnitBlock extends BaseEntityBlock {
 			} else {
 				player.sendSystemMessage(Component.translatable("message.scpmod.unit.occupied",
 						Component.translatable(unit.containedScpNameKey()), Component.translatable(unit.isSealed() ? "message.scpmod.sealed.yes" : "message.scpmod.sealed.no")));
+				// 战利品：未取样的 Safe 级异常可以取用一次（对应原文「Safe 级可自由取用」）
+				if (!unit.isSampled() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+						&& player.isShiftKeyDown()) {
+					net.minecraft.world.item.ItemStack loot = com.scpmod.event.ScpLoot.lootFor(unit.containedScp());
+					if (loot != null) {
+						if (!serverPlayer.getInventory().add(loot)) {
+							serverPlayer.drop(loot, false);
+						}
+						unit.setSampled(true);
+						serverPlayer.sendSystemMessage(Component.translatable("message.scpmod.unit.sampled",
+								Component.translatable(unit.containedScpNameKey())));
+					}
+				} else if (!unit.isSampled() && player.isShiftKeyDown()) {
+					player.sendSystemMessage(Component.translatable("message.scpmod.unit.sample_hint"));
+				}
 			}
 		}
 		return InteractionResult.SUCCESS;

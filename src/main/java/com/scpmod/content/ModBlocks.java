@@ -1,7 +1,10 @@
 package com.scpmod.content;
 
 import com.scpmod.ScpMod;
+import com.scpmod.block.BrokenEntryBlock;
 import com.scpmod.block.ContainmentUnitBlock;
+import com.scpmod.block.LssPanelBlock;
+import com.scpmod.block.ScrantonAnchorBlock;
 import com.scpmod.block.Scp006LiquidBlock;
 import com.scpmod.block.TerminalBlock;
 
@@ -34,6 +37,16 @@ public final class ModBlocks {
 			BlockBehaviour.Properties.of().strength(6.0F, 1200.0F).sound(SoundType.METAL).noOcclusion());
 	public static final Block TERMINAL = register("terminal", TerminalBlock::new,
 			BlockBehaviour.Properties.of().strength(4.0F, 1200.0F).sound(SoundType.METAL).noOcclusion());
+	public static final Block BROKEN_ENTRY = register("broken_entry", BrokenEntryBlock::new,
+			BlockBehaviour.Properties.of().strength(3.0F, 600.0F).sound(SoundType.GLASS)
+					.noCollision().lightLevel(state -> 11).noOcclusion());
+	public static final Block SCRANTON_ANCHOR = register("scranton_anchor", ScrantonAnchorBlock::new,
+			BlockBehaviour.Properties.of().strength(5.0F, 1200.0F).sound(SoundType.METAL)
+					.lightLevel(state -> 10));
+	public static final Block LSS_PANEL = register("lss_panel", LssPanelBlock::new,
+			BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()
+					.randomTicks()
+					.lightLevel(state -> state.getValue(LssPanelBlock.PHASE) == 1 ? 7 : 3));
 	public static final Block SCP_006 = register("scp_006",
 			properties -> new Scp006LiquidBlock((net.minecraft.world.level.material.FlowingFluid) ModFluids.SCP_006,
 					properties.noCollision().strength(100.0F).pushReaction(PushReaction.DESTROY).noLootTable()),

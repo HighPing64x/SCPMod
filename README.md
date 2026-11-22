@@ -27,7 +27,8 @@
 
 ## 特性
 
-- **异常实体**：SCP-173 使用真实体 + Blockbench 模型 + 自定义渲染器，行为完全由服务端驱动。
+- **异常体系**：SCP-173（注视冻结/断颈）、SCP-131（跟随、看守 173）、SCP-006（不老泉液体）、SCP-005（开锁与传送门）、SCP-500（万能药与抗药性）、SCP-3001（自定义维度）。
+- **休谟（Hume）系统**：SCP 设定中的「现实强度」标度，区域与玩家双层，驱动血量上限与死亡判定。
 - **收容框架**：收容单元 / 操作终端方块、事件链、结算统计、配置热重载。
 - **Jigsaw 站点**：模板池 + `.nbt` 房间模板，多房间随机拼接的收容站点。
 - **状态效果系统**：SCP-500 抗药性（I~V 级）与可扩展的模组兼容接口。
@@ -41,14 +42,22 @@
 | 编号 | 等级 | 行为 |
 |---|---|---|
 | **SCP-173** | Euclid | 被任何玩家直接注视时**完全静止**（视场角判定 + 遮挡检测 + 包围盒多点采样）；无人注视时高速逼近（碰撞移动 + 局部寻路，可跨 1 格台阶、不会穿墙）；接触后折断玩家颈部（自定义伤害类型与死亡消息）。未观察时会以稀疏间隔传来石头脚步声（字幕「SCP173：刮石」）。支持重生保护、创造/旁观免疫、退出重进世界后自动接管旧实体。 |
-| **SCP-500** | Safe | 塑料小罐里的红色药片（单粒物品，堆叠 59）。服用后清除全部负面效果、回满生命值、灭火/解冻；对已死亡无效。连续服用会产生 **I~V 级抗药性**：I 回血减半；II 随机清除 2 个效果；III 随机清除 1 个；IV 只能获得缓慢生命恢复；V 完全无效。状态栏显示抗药性等级与药片图标。 |
+| **SCP-500** | Safe | 塑料小罐里的红色药片（堆叠 59）。服用后清除全部负面效果、回血、灭火/解冻；连续服用累积 **I~V 级抗药性**（效果递减）。 |
+| **SCP-005** | Safe | 装饰华丽的黄铜钥匙。右键可开启门/活板门/栅栏门/铁门、结构完整的**下界传送门**与**末地传送门**（自动补末影之眼）、SCPMod 收容单元与终端，并支持数据包标签与公开事件扩展。 |
+| **SCP-006** | Safe | 「不老泉」——可流动的自定义液体，与岩浆池同算法在地表极低概率生成。水桶可舀可倒；玻璃瓶可装成水瓶。接触获得再生 I（5 秒刷新），饮用获得再生 II（60 秒）+ 清除负面。结构 `scpmod:scp_006_lake` 可用 `/locate structure` 定位。 |
+| **SCP-131** | Safe | 一对「眼豆」（燃橙 A / 芥末黄 B）。右键抚摸建立亲近关系后会跟随玩家；**可主动看守 SCP-173**——只要眼豆看着 173，173 就无法移动。发现 173 时会尖叫警告。 |
+| **SCP-3001** | Euclid | 「红实体现实」——自定义维度，全黑虚空 + 微弱亮度，几乎没有任何物质。进入后休谟缓慢趋向 3.2，随身物品缓慢腐坏，**无法放置/破坏方块**。原点有一盏闪烁的 LSS 控制面板，可读取斯克兰顿博士的 7 条日志。 |
 
 ### 方块
 
 | 方块 | 说明 |
 |---|---|
-| `scpmod:containment_unit` 收容单元 | 存放异常；被破坏/泄压时触发收容失效 |
+| `scpmod:containment_unit` 收容单元 | 存放异常；**潜行 + 右键**可取出一份样本（Safe 级战利品）；被破坏时触发收容失效 |
 | `scpmod:terminal` 操作终端 | 再收容、状态显示 |
+| `scpmod:lss_panel` LSS 控制面板 | SCP-3001 原点那盏闪烁的小红灯；右键读斯克兰顿日志 |
+| `scpmod:scranton_anchor` 斯克兰顿现实锚 | 右键开关；激活后 32 格内休谟被拉回基准 100 |
+| `scpmod:scp_006` 不老泉液体 | 可流动液体，与岩浆池同算法生成 |
+| `scpmod:broken_entry` C 类破碎入口 | **站上去**即被拉进 SCP-3001；SCP-3001 的正式入口 |
 
 ### 物品
 
@@ -56,6 +65,11 @@
 |---|---|
 | `scpmod:scp_173_spawner` SCP-173 生成器 | 刷怪蛋风格图标，右键生成 173（调试/创造用） |
 | `scpmod:scp_500` SCP-500 万能药 | 红色药片图标，右键服用 |
+| `scpmod:scp_005` SCP-005 万能钥匙 | 右键开锁/开启传送门 |
+| `scpmod:scp_006_bucket` / `_bottle` | 盛装不老泉的水桶 / 水瓶 |
+| `scpmod:scp_document` SCP 档案 | 右键打开图鉴界面（索引 + 详情 + 使命宣言） |
+| `scpmod:kant_counter` 康德计数器 | 右键读取环境/自身休谟与差值判定 |
+| `scpmod:scp_131_spawner` SCP-131 生成器 | 右键生成一对眼豆（调试） |
 
 ### 结构与事件
 
@@ -124,7 +138,14 @@ powershell -ExecutionPolicy Bypass -File scripts\selftest.ps1
 | `/scp anomaly clear` | 清除当前异常实体 |
 | `/scp look` | 查看视线所指方块坐标 |
 | `/scp scps` | 列出已注册的 SCP |
-| `/scp reload` | 热重载配置文件 |
+| `/scp reload` | 热重载全部配置文件（含休谟） |
+| `/scp document` | 收录全部 SCP 到档案 |
+| `/scp give <物品>` | 给予物品：`scp_500` / `scp_005` / `scp_006_bucket` / `scp_006_bottle` / `scp_document` / `kant_counter` / `lss_panel` / `scranton_anchor` / `broken_entry` |
+| `/scp hume` | 查看环境 / 自身休谟 |
+| `/scp hume set <值>` | 设置自身休谟 |
+| `/scp hume reset` | 自身休谟重置为 100 |
+| `/scp hume ambient <值>` | 设置当前维度环境休谟 |
+| `/scp enter3001` / `leave3001` | 进入 / 离开 SCP-3001 |
 
 > 需要管理员权限（权限等级 2）。
 
@@ -165,6 +186,26 @@ powershell -ExecutionPolicy Bypass -File scripts\selftest.ps1
 | `ambientWarningHysteresis` | `4` | 氛围提示迟滞 |
 | `ambientMessagesEnabled` | `true` | 是否显示氛围小标题 |
 
+### `scpmod-hume.json`（休谟系统）
+
+| 字段 | 默认 | 说明 |
+|---|---|---|
+| `assimilateRate` | `0.012` | 自身休谟趋近环境的基础速率 |
+| `maxRate` | `0.35` | 单次趋近上限（防止瞬移） |
+| `harmThreshold` | `40` | 低于此休谟开始削减血量上限 |
+| `minHealthRatio` | `0.15` | 血量上限最低比例 |
+| `collapseOwn` | `15` | 崩断死亡：自身休谟下限 |
+| `collapseAmbient` | `200` | 崩断死亡：环境休谟上限 |
+| `scp3001Hume` | `3.2` | SCP-3001 的环境休谟 |
+| `anchorRadius` | `32` | 斯克兰顿现实锚作用半径 |
+| `showHud` | `true` | 是否显示休谟 HUD |
+
+> **休谟说明**：SCP 设定里衡量「现实强度」的标度。普通人自身/环境均为 **100**；
+> 低级现实扭曲者约 75-80 / 130-150；强大现实扭曲者约 40 / 300；SCP-343 自身 860。
+> 本模组中：环境休谟是「渐近线」，自身休谟先快后慢地趋近它但永不真正到达。
+> 身处**低休谟区**（< 50，如 SCP-3001）不会削血量上限（对应原文斯克兰顿在里面活了 5 年多）；
+> 回到**浓稠现实**时，休谟差才会撕裂身体、削减上限。离开低休谟维度后有 60 秒缓冲。
+
 ### `scpmod_stats.json`
 
 结算统计（跨世界累计）：触发 / 再收容 / 强制终止 / 脱逃秒数。
@@ -173,11 +214,13 @@ powershell -ExecutionPolicy Bypass -File scripts\selftest.ps1
 
 | 类型 | ID |
 |---|---|
-| 方块 | `scpmod:containment_unit`、`scpmod:terminal` |
-| 物品 | `scpmod:scp_173_spawner`、`scpmod:scp_500` |
-| 实体 | `scpmod:scp_173` |
+| 方块 | `scpmod:containment_unit`、`scpmod:terminal`、`scpmod:lss_panel`、`scpmod:scranton_anchor`、`scpmod:scp_006` |
+| 物品 | `scpmod:scp_173_spawner`、`scpmod:scp_131_spawner`、`scpmod:scp_500`、`scpmod:scp_005`、`scpmod:scp_006_bucket`、`scpmod:scp_006_bottle`、`scpmod:scp_document`、`scpmod:kant_counter` |
+| 实体 | `scpmod:scp_173`、`scpmod:scp_131` |
+| 流体 | `scpmod:scp_006`、`scpmod:scp_006_flowing` |
 | 状态效果 | `scpmod:scp500_resistance` |
-| 结构 | `scpmod:scp_jigsaw_station` |
+| 维度 | `scpmod:scp_3001` |
+| 结构 | `scpmod:scp_jigsaw_station`、`scpmod:scp_006_lake` |
 | 伤害类型 | `scpmod:neck_snap` |
 
 ## 模组兼容
@@ -207,23 +250,28 @@ SCP-500 的清除逻辑提供三层兼容手段：
 ```
 src/main/java/com/scpmod/
 ├─ ScpMod.java              入口：配置、注册、事件
-├─ api/                     公开 API（Scp500Events）
-├─ block/                   收容单元、终端
+├─ api/                     公开 API（Scp500Events / Scp005Events）
+├─ block/                   收容单元、终端、LSS 面板、现实锚、不老泉液体
 ├─ command/                 /scp 命令
-├─ config/                  三个配置文件
-├─ content/                 注册表（方块/物品/实体/声音/效果/创造栏）
+├─ config/                  四个配置文件（含 hume）
+├─ content/                 注册表（方块/物品/实体/流体/声音/效果/创造栏/结构）
+├─ dimension/               SCP-3001 维度 key
 ├─ effect/                  自定义状态效果
-├─ entity/                  Scp173Entity
-├─ event/                   事件链、异常控制器、统计
-├─ item/                    生成器、SCP-500
+├─ entity/                  Scp173Entity / Scp131Entity
+├─ event/                   事件链、异常控制器、休谟处理器、SCP-3001 处理、统计
+├─ fluid/                   SCP-006 流体实现
+├─ hume/                    Hume / HumeField / PlayerHume / ScpArchiveData
+├─ item/                    SCP-173/131 生成器、SCP-500/005/006、档案、康德计数器
 ├─ scp/                     SCP 注册表
-└─ structure/               Jigsaw 站点与调试蓝图
+└─ structure/               Jigsaw 站点、不老泉结构、调试蓝图
 src/client/java/com/scpmod/client/
-├─ model/Scp173Model.java   26.2 实体模型
-└─ render/Scp173Renderer    26.2 渲染器（submit / RenderState）
+├─ hud/HumeHud.java         休谟 HUD
+├─ model/                   26.2 实体模型（173 / 131）
+├─ render/                  26.2 渲染器（submit / RenderState）
+└─ screen/ScpArchiveScreen  SCP 档案界面（索引 + 详情 + 使命宣言）
 src/main/resources/
-├─ assets/scpmod/           贴图、模型、语言、声音
-└─ data/scpmod/             结构、模板池、伤害类型、标签
+├─ assets/scpmod/           贴图、模型、语言、声音、GUI
+└─ data/scpmod/             结构、模板池、维度、维度类型、伤害类型、标签
 ```
 
 ## 文档与工具
@@ -242,17 +290,25 @@ src/main/resources/
 **已知限制**
 
 - 音效字幕需要在 `选项 → 音乐和声音 → 显示字幕` 中开启。
-- SCP-500 目前只能通过创造栏 / `/scp give` 获取（站点生成掉落未接入）。
+- 站点战利品：**潜行 + 右键**收容单元可取样本（500 药片 / 005 钥匙 / 006 水瓶 / 131 生成器），每个单元限一次；也可用创造栏或 `/scp give`。
+- SCP-3001 的入口是 `C 类破碎入口` 方块（创造栏/`/scp give broken_entry`）；返回靠 LSS 面板或 `/scp leave3001`。
+- SCP-131 / SCP-006 尚未接入站点生成。
 - 26.2 的实体渲染 API 较新，升级 Minecraft 版本时需要重新核对渲染管线。
 - 暂无 GameTest 自动化测试；当前使用无头自检 + 实机验证。
 
 **路线图**
 
-- [ ] SCP-500 的站点生成/战利品掉落
+- [x] SCP-006 不老泉（液体 + 生成 + 水桶/水瓶）
+- [x] SCP-005 万能钥匙（开锁 + 开启传送门）
+- [x] SCP-131 眼豆（跟随 + 看守 173）
+- [x] SCP 档案图鉴（索引式 GUI + 自动记录）
+- [x] 休谟系统（双层 + 康德计数器 + 现实锚 + HUD）
+- [x] SCP-3001 红现实（自定义维度 + LSS 面板 + 斯克兰顿日志）
+- [ ] SCP-500 / SCP-005 / SCP-006 的站点生成/战利品掉落
 - [ ] 更多 SCP（如 096 / 895 等）
 - [ ] GameTest 自动化测试
 - [ ] 收容室挂牌方块（使用 `tools/gen_scp_label.py` 的贴图）
-- [ ] 更完善的自定义实体 AI 与寻路
+- [x] SCP-3001 的正式入口装置（C 类「破碎入口」虫洞）
 
 ## 许可与致谢
 

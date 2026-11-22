@@ -1,0 +1,18 @@
+{
+  "type": "scpmod:scp_3001",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "minecraft:the_void",
+      "features": false,
+      "lakes": false,
+      "structure_overrides": [],
+      "layers": [
+        {
+          "block": "minecraft:barrier",
+          "height": 1
+        }
+      ]
+    }
+  }
+}

@@ -16,6 +16,7 @@ public final class ServerTickHandler {
 			}
 			AnomalyController.tick();
 			Scp006Handler.tick(server);
+			HumeHandler.tick(server);
 		});
 	}
 }

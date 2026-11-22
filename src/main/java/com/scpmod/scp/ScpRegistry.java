@@ -25,6 +25,7 @@ public final class ScpRegistry {
 		register(new ScpDefinition(ScpMod.id("scp_005"), "scp.scpmod.scp_005", "scp.scpmod.scp_005.desc", 1, "Safe"));
 		register(new ScpDefinition(ScpMod.id("scp_006"), "scp.scpmod.scp_006", "scp.scpmod.scp_006.desc", 1, "Safe"));
 		register(new ScpDefinition(ScpMod.id("scp_131"), "scp.scpmod.scp_131", "scp.scpmod.scp_131.desc", 1, "Safe"));
+		register(new ScpDefinition(ScpMod.id("scp_3001"), "scp.scpmod.scp_3001", "scp.scpmod.scp_3001.desc", 3, "Euclid"));
 	}
 
 	public static ScpDefinition register(ScpDefinition definition) {

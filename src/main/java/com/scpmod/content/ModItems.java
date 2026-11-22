@@ -2,6 +2,7 @@ package com.scpmod.content;
 
 import com.scpmod.ScpMod;
 import com.scpmod.item.Scp006BottleItem;
+import com.scpmod.item.KantCounterItem;
 import com.scpmod.item.Scp131SpawnerItem;
 import com.scpmod.item.Scp173SpawnerItem;
 import com.scpmod.item.Scp005Item;
@@ -27,6 +28,11 @@ public final class ModItems {
 
 	public static final Item CONTAINMENT_UNIT = registerBlockItem("containment_unit", ModBlocks.CONTAINMENT_UNIT);
 	public static final Item TERMINAL = registerBlockItem("terminal", ModBlocks.TERMINAL);
+	public static final Item LSS_PANEL = registerBlockItem("lss_panel", ModBlocks.LSS_PANEL);
+	public static final Item SCRANTON_ANCHOR = registerBlockItem("scranton_anchor", ModBlocks.SCRANTON_ANCHOR);
+	public static final Item BROKEN_ENTRY = registerBlockItem("broken_entry", ModBlocks.BROKEN_ENTRY);
+	public static final Item KANT_COUNTER = registerItem("kant_counter",
+			properties -> new KantCounterItem(properties.stacksTo(1)));
 	public static final Item SCP_DOCUMENT = registerItem("scp_document",
 			properties -> new ScpDocumentItem(properties.stacksTo(1)));
 	public static final Item SCP_005 = registerItem("scp_005",

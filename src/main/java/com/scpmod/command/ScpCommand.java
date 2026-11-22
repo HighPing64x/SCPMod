@@ -78,6 +78,7 @@ public final class ScpCommand {
 					ScpModConfig.reload();
 					EventConfig.load();
 					AnomalyConfig.load();
+					com.scpmod.config.HumeConfig.load();
 					context.getSource().sendSuccess(() -> Component.translatable("command.scpmod.reloaded"), true);
 					return 1;
 				}))
@@ -96,9 +97,19 @@ public final class ScpCommand {
 						.then(Commands.literal("scp_005")
 								.executes(context -> giveItem(context, new ItemStack(ModItems.SCP_005, 1))))
 						.then(Commands.literal("scp_006_bucket")
-								.executes(context -> giveItem(context, new ItemStack(ModItems.SCP_006_BUCKET, 1)))
+								.executes(context -> giveItem(context, new ItemStack(ModItems.SCP_006_BUCKET, 1))))
 						.then(Commands.literal("scp_006_bottle")
-								.executes(context -> giveItem(context, new ItemStack(ModItems.SCP_006_BOTTLE, 1))))))
+								.executes(context -> giveItem(context, new ItemStack(ModItems.SCP_006_BOTTLE, 1))))
+						.then(Commands.literal("scp_document")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.SCP_DOCUMENT, 1))))
+						.then(Commands.literal("kant_counter")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.KANT_COUNTER, 1))))
+						.then(Commands.literal("lss_panel")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.LSS_PANEL, 1))))
+						.then(Commands.literal("scranton_anchor")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.SCRANTON_ANCHOR, 1))))
+						.then(Commands.literal("broken_entry")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.BROKEN_ENTRY, 1)))))
 				.then(Commands.literal("look").executes(context -> {
 					ServerPlayer player = context.getSource().getPlayerOrException();
 					HitResult hit = player.pick(6.0D, 0.0F, false);
@@ -197,6 +208,53 @@ public final class ScpCommand {
 							context.getSource().sendSuccess(() -> Component.translatable(stopped ? "command.scpmod.event.stopped" : "command.scpmod.event.idle"), true);
 							return stopped ? 1 : 0;
 						})))
+				.then(Commands.literal("hume")
+						.executes(context -> {
+							ServerPlayer player = context.getSource().getPlayerOrException();
+							double ambient = com.scpmod.hume.HumeField.get(player.level());
+							double own = com.scpmod.hume.PlayerHume.get(player);
+							context.getSource().sendSuccess(() -> Component.literal(
+									"环境休谟 " + com.scpmod.hume.Hume.format(ambient)
+											+ " | 自身休谟 " + com.scpmod.hume.Hume.format(own)), false);
+							return 1;
+						})
+						.then(Commands.literal("set")
+								.then(Commands.argument("value", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0D, 2000.0D))
+										.executes(context -> {
+											ServerPlayer player = context.getSource().getPlayerOrException();
+											double value = com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(context, "value");
+											com.scpmod.hume.PlayerHume.set(player, value);
+											context.getSource().sendSuccess(() -> Component.literal(
+													"自身休谟已设为 " + com.scpmod.hume.Hume.format(value)), true);
+											return 1;
+										})))
+						.then(Commands.literal("reset").executes(context -> {
+							ServerPlayer player = context.getSource().getPlayerOrException();
+							com.scpmod.hume.PlayerHume.set(player, com.scpmod.hume.Hume.BASELINE);
+							context.getSource().sendSuccess(() -> Component.literal("自身休谟已重置为 100.0"), true);
+							return 1;
+						}))
+						.then(Commands.literal("ambient")
+								.then(Commands.argument("value", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0D, 2000.0D))
+										.executes(context -> {
+											double value = com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(context, "value");
+											com.scpmod.hume.HumeField.override(context.getSource().getLevel().dimension(), value);
+											context.getSource().sendSuccess(() -> Component.literal(
+													"本维度环境休谟已设为 " + com.scpmod.hume.Hume.format(value)), true);
+											return 1;
+										}))))
+				.then(Commands.literal("leave3001").executes(context -> {
+					ServerPlayer player = context.getSource().getPlayerOrException();
+					com.scpmod.event.Scp3001Handler.leave(player);
+					context.getSource().sendSuccess(() -> Component.translatable("message.scpmod.scp3001.left"), true);
+					return 1;
+				}))
+				.then(Commands.literal("enter3001").executes(context -> {
+					ServerPlayer player = context.getSource().getPlayerOrException();
+					com.scpmod.event.Scp3001Handler.enter(player);
+					context.getSource().sendSuccess(() -> Component.translatable("message.scpmod.scp3001.entered"), true);
+					return 1;
+				}))
 				.then(Commands.literal("stats").executes(context -> {
 					context.getSource().sendSuccess(() -> Component.literal("[scpmod] " + ScpModStats.summary()), false);
 					return 1;

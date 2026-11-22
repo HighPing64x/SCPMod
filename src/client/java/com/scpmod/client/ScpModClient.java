@@ -1,5 +1,6 @@
 package com.scpmod.client;
 
+import com.scpmod.client.hud.HumeHud;
 import com.scpmod.client.model.Scp131Model;
 import com.scpmod.client.model.Scp173Model;
 import com.scpmod.client.screen.ScpArchiveScreen;
@@ -29,6 +30,8 @@ public class ScpModClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(Scp131Model.LAYER_LOCATION, Scp131Model::createBodyLayer);
 		EntityRendererRegistry.register(ModEntities.SCP_173, Scp173Renderer::new);
 		EntityRendererRegistry.register(ModEntities.SCP_131, Scp131Renderer::new);
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
+				net.minecraft.resources.Identifier.fromNamespaceAndPath("scpmod", "hume_hud"), new HumeHud());
 		FluidRenderingRegistry.register(ModFluids.SCP_006, ModFluids.SCP_006_FLOWING,
 				new FluidModel.Unbaked(
 						new Material(Identifier.fromNamespaceAndPath("minecraft", "block/water_still")),

@@ -15,14 +15,18 @@ import com.scpmod.content.ModSounds;
 import com.scpmod.content.ModStructures;
 import com.scpmod.event.AnomalyController;
 import com.scpmod.event.BreachEventManager;
+import com.scpmod.event.HumeHandler;
 import com.scpmod.event.ScpModStats;
 import com.scpmod.event.Scp006Events;
+import com.scpmod.event.Scp3001Restrictions;
 import com.scpmod.event.ServerTickHandler;
 import com.scpmod.scp.ScpRegistry;
 import com.scpmod.structure.StructureDiagnostics;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -47,6 +51,7 @@ public class ScpMod implements ModInitializer {
 		EventConfig.load();
 		ScpModStats.load();
 		AnomalyConfig.load();
+		com.scpmod.config.HumeConfig.load();
 
 		ModFluids.register();
 		ModBlocks.register();
@@ -57,6 +62,7 @@ public class ScpMod implements ModInitializer {
 		ModCreativeTabs.register();
 		ModEntities.register();
 		ModStructures.register();
+		com.scpmod.dimension.ModDimensions.register();
 		ScpRegistry.bootstrap();
 
 		ScpCommand.register();
@@ -64,8 +70,22 @@ public class ScpMod implements ModInitializer {
 		StructureDiagnostics.register();
 		BreachEventManager.init();
 		Scp006Events.register();
+		Scp3001Restrictions.register();
+		
+		
 		// 玩家重生时重置异常的目标状态（保证重生保护从重生瞬间开始计时）。
-		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> AnomalyController.noteRespawn(newPlayer));
+		// 玩家断开时清理休谟缓存（避免 UUID 泄漏）
+		// 服务器停止时清空锚集合（避免跨存档残留）
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> com.scpmod.event.AnchorManager.clear());
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+				HumeHandler.forget(handler.getPlayer().getUUID()));
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+			AnomalyController.noteRespawn(newPlayer);
+			// 在 SCP-3001 中死亡后不应继续留在那里——送回主世界
+			if (newPlayer.level().dimension().equals(com.scpmod.dimension.ModDimensions.SCP_3001)) {
+				com.scpmod.event.Scp3001Handler.leave(newPlayer);
+			}
+		});
 
 		LOGGER.info("[scpmod] framework initialised: blocks={}, scps={}", ModBlocks.count(), ScpRegistry.size());
 	}

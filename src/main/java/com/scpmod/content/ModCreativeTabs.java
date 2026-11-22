@@ -43,6 +43,10 @@ public final class ModCreativeTabs {
 					output.accept(ModItems.SCP_006_BUCKET);
 					output.accept(ModItems.SCP_006_BOTTLE);
 					output.accept(ModItems.SCP_DOCUMENT);
+					output.accept(ModItems.KANT_COUNTER);
+					output.accept(ModItems.SCRANTON_ANCHOR);
+					output.accept(ModItems.LSS_PANEL);
+					output.accept(ModItems.BROKEN_ENTRY);
 				})
 				.build());
 

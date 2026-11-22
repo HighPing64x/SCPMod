@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "phase=0": {
+      "model": "scpmod:block/lss_panel_off"
+    },
+    "phase=1": {
+      "model": "scpmod:block/lss_panel_on"
+    }
+  }
+}

@@ -54,6 +54,7 @@ public final class StructureDiagnostics {
 
 	private static void runSelfTest(ServerLevel level) {
 		blueprintSelfTest(level);
+		humeSelfTest(level);
 		TagKey<Structure> tag = TagKey.create(Registries.STRUCTURE, ScpMod.id("scp_stations"));
 		BlockPos center = new BlockPos(0, 64, 0);
 		BlockPos found = level.findNearestMapStructure(tag, center, 64, false);
@@ -77,6 +78,19 @@ public final class StructureDiagnostics {
 	}
 
 	/** Validates the blueprint + block-entity path directly on a live level (no worldgen involved). */
+	/** 休谟系统自检：验证常量、领域查询与玩家附件可用。 */
+	private static void humeSelfTest(ServerLevel level) {
+		boolean constantsOk = com.scpmod.hume.Hume.BASELINE == 100.0D
+				&& com.scpmod.hume.Hume.SCP_3001 > 0.0D
+				&& com.scpmod.hume.Hume.SCP_3001 < 10.0D;
+		double overworld = com.scpmod.hume.HumeField.get(level);
+		boolean fieldOk = overworld > 0.0D;
+		boolean dimensionRegistered = level.getServer().getLevel(
+				com.scpmod.dimension.ModDimensions.SCP_3001) != null;
+		ScpMod.LOGGER.info("[scpmod][selftest] humeSelfTest=true constants={} overworld={} scp3001Dimension={}",
+				constantsOk, fieldOk, dimensionRegistered);
+	}
+
 	private static void blueprintSelfTest(ServerLevel level) {
 		BlockPos origin = level.getRespawnData().pos().offset(24, 2, 24);
 		StationBlueprint.Site site = StationBlueprint.generate(level.getRandom());
