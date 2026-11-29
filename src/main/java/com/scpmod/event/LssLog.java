@@ -1,24 +1,22 @@
 package com.scpmod.event;
 
+import com.scpmod.util.PlayerStateStore;
+import com.scpmod.util.PlayerStates;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
- * LSS 控制面板里的记录。原文中斯克兰顿博士靠它留下五年多的日志，
- * 这些记录后来成为研究 SCP-3001 的基础。
+ * LSS 控制面板里的记录（原文中斯克兰顿博士留下的日志）。
  *
  * <p>右键面板按顺序播放下一条（每人对一份进度），播完循环。
  */
 public final class LssLog {
-	private static final Map<UUID, Integer> PROGRESS = new HashMap<>();
+	private static final PlayerStateStore<Integer> PROGRESS = PlayerStates.create();
 
-	/** 日志条目（按原文顺序精选）。 */
 	private static final List<String> ENTRIES = List.of(
 			"message.scpmod.lss.log.1",
 			"message.scpmod.lss.log.2",
@@ -31,6 +29,7 @@ public final class LssLog {
 	private LssLog() {
 	}
 
+	/** 兼容旧调用：实际清理由 PlayerStates.forget 完成。 */
 	public static void forget(java.util.UUID uuid) {
 		PROGRESS.remove(uuid);
 	}

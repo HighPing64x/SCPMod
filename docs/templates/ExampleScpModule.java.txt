@@ -1,0 +1,92 @@
+package com.scpmod.scp.module;
+
+// ═══════════════════════════════════════════════════════════════════
+//  新 SCP 模块模板 —— 复制本文件，改名为 Scp<编号>Module.java
+//
+//  必做：
+//    1. 在 scp/ScpIds.java 加常量  public static final String SCP_XXX = "scp_xxx";
+//    2. 把下面的 SCP_XXX 全部替换成该常量
+//    3. 在 scp/ScpRegistry.bootstrap() 加  ScpModules.register(new ScpXXXModule());
+//    4. 语言文件加  scp.scpmod.scp_xxx 与 scp.scpmod.scp_xxx.desc
+//
+//  可选：删除用不到的方法（registerContent / registerEvents / tickers / loot）
+// ═══════════════════════════════════════════════════════════════════
+
+import com.scpmod.content.ModItems;
+import com.scpmod.scp.ScpIds;
+import com.scpmod.scp.ScpModule;
+import com.scpmod.util.SimpleTicker;
+import com.scpmod.util.TickedHandler;
+
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+
+/**
+ * SCP-XXX「名称」：<等级>。
+ *
+ * <p>原文设定摘要：……
+ */
+public final class ScpXXXModule implements ScpModule {
+
+    // ───────────────────────── 元数据 ─────────────────────────
+
+    @Override
+    public String id() {
+        // 注意：用 ScpIds 常量，不要写字符串字面量
+        return ScpIds.SCP_XXX;
+    }
+
+    @Override
+    public String classification() {
+        return "Safe";           // Safe / Euclid / Keter / Thaumiel
+    }
+
+    @Override
+    public int threat() {
+        return 1;                // 1(低) ~ 5(极高)
+    }
+
+    // ──────────────────── 内容注册（可选） ────────────────────
+
+    // @Override
+    // public void registerContent() {
+    //     // 如果物品/方块已在 content/ModItems、content/ModBlocks 静态注册过，
+    //     // 这里留空即可。需要动态注册时才写。
+    // }
+
+    // ──────────────────── 事件回调（可选） ────────────────────
+
+    // @Override
+    // public void registerEvents() {
+    //     UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+    //         if (level.isClientSide()) return InteractionResult.PASS;
+    //         // ...
+    //         return InteractionResult.PASS;
+    //     });
+    // }
+
+    // ─────────────────── 周期逻辑（可选） ────────────────────
+
+    @Override
+    public List<TickedHandler> tickers() {
+        // 每 20 tick 执行一次 ScpXXXModule::tickServer
+        return List.of(SimpleTicker.of("scpXXX_tick", 20, ScpXXXModule::tickServer));
+    }
+
+    private static void tickServer(MinecraftServer server) {
+        // 遍历玩家请用 PlayerTicker，不要自己 for + spectator 判断：
+        // PlayerTicker.forEachPlaying(server, player -> { ... });
+    }
+
+    // ──────────────────── 战利品（可选） ─────────────────────
+
+    @Override
+    public ItemStack loot() {
+        // 返回空栈 = 不可从收容单元取样
+        return ItemStack.EMPTY;
+        // 例：return new ItemStack(ModItems.SCP_XXX);
+    }
+}

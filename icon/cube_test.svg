@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="320" viewBox="0 0 1300 320"><rect width="1300" height="320" fill="#7a7a7a"/>
+<g transform="translate(20,10)"><rect width="240" height="240" fill="#fff"/>
+<g stroke="#111" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+<polygon points="50,88 120,123 120,187 50,152" fill="#fff"/>
+<polygon points="190,88 120,123 120,187 190,152" fill="#fff"/>
+<polygon points="120,53 190,88 120,123 50,88" fill="#fff"/>
+</g>
+<rect x="117.025" y="64.025" width="5.95" height="5.95" fill="#111"/>
+<rect x="117.025" y="86.775" width="5.95" height="5.95" fill="#111"/>
+<rect x="117.025" y="106.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="131.025" y="73.825" width="5.95" height="5.95" fill="#111"/>
+<rect x="103.025" y="73.825" width="5.95" height="5.95" fill="#111"/>
+<rect x="145.025" y="88.525" width="5.95" height="5.95" fill="#111"/>
+<rect x="89.025" y="88.525" width="5.95" height="5.95" fill="#111"/>
+<rect x="129.625" y="99.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="104.425" y="99.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="153.425" y="84.325" width="5.95" height="5.95" fill="#111"/>
+<rect x="80.625" y="84.325" width="5.95" height="5.95" fill="#111"/>
+<rect x="139.425" y="104.275" width="5.95" height="5.95" fill="#111"/>
+<rect x="94.625" y="104.275" width="5.95" height="5.95" fill="#111"/>
+<rect x="160.425" y="71.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="73.625" y="71.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="124.025" y="83.275" width="5.95" height="5.95" fill="#111"/>
+<rect x="110.025" y="83.275" width="5.95" height="5.95" fill="#111"/>
+<rect x="57.525" y="99.875" width="5.95" height="5.95" fill="#111"/>
+<rect x="176.525" y="99.875" width="5.95" height="5.95" fill="#111"/>
+<rect x="76.425" y="125.325" width="5.95" height="5.95" fill="#111"/>
+<rect x="157.625" y="125.325" width="5.95" height="5.95" fill="#111"/>
+<rect x="94.625" y="148.505" width="5.95" height="5.95" fill="#111"/>
+<rect x="139.425" y="148.505" width="5.95" height="5.95" fill="#111"/>
+<rect x="64.525" y="139.855" width="5.95" height="5.95" fill="#111"/>
+<rect x="169.525" y="139.855" width="5.95" height="5.95" fill="#111"/>
+<rect x="87.625" y="118.125" width="5.95" height="5.95" fill="#111"/>
+<rect x="146.425" y="118.125" width="5.95" height="5.95" fill="#111"/>
+<rect x="106.525" y="145.495" width="5.95" height="5.95" fill="#111"/>
+<rect x="127.525" y="145.495" width="5.95" height="5.95" fill="#111"/>
+<rect x="54.025" y="121.805" width="5.95" height="5.95" fill="#111"/>
+<rect x="180.025" y="121.805" width="5.95" height="5.95" fill="#111"/>
+<rect x="82.025" y="156.925" width="5.95" height="5.95" fill="#111"/>
+<rect x="152.025" y="156.925" width="5.95" height="5.95" fill="#111"/>
+<text x="120" y="270" text-anchor="middle" font-size="16" font-family="Arial">dots_current</text></g>
+<g transform="translate(276,10)"><rect width="240" height="240" fill="#fff"/>
+<g stroke="#111" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+<polygon points="50,88 120,123 120,187 50,152" fill="#fff"/>
+<polygon points="190,88 120,123 120,187 190,152" fill="#fff"/>
+<polygon points="120,53 190,88 120,123 50,88" fill="#fff"/>
+</g>
+<rect x="117.025" y="64.025" width="5.95" height="5.95" fill="#111"/>
+<rect x="117.025" y="86.775" width="5.95" height="5.95" fill="#111"/>
+<rect x="117.025" y="106.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="131.025" y="73.825" width="5.95" height="5.95" fill="#111"/>
+<rect x="103.025" y="73.825" width="5.95" height="5.95" fill="#111"/>
+<rect x="145.025" y="88.525" width="5.95" height="5.95" fill="#111"/>
+<rect x="89.025" y="88.525" width="5.95" height="5.95" fill="#111"/>
+<rect x="129.625" y="99.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="104.425" y="99.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="153.425" y="84.325" width="5.95" height="5.95" fill="#111"/>
+<rect x="80.625" y="84.325" width="5.95" height="5.95" fill="#111"/>
+<rect x="139.425" y="104.275" width="5.95" height="5.95" fill="#111"/>
+<rect x="94.625" y="104.275" width="5.95" height="5.95" fill="#111"/>
+<rect x="160.425" y="71.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="73.625" y="71.725" width="5.95" height="5.95" fill="#111"/>
+<rect x="124.025" y="83.275" width="5.95" height="5.95" fill="#111"/>
+<rect x="110.025" y="83.275" width="5.95" height="5.95" fill="#111"/>
+<rect x="57.525" y="99.875" width="5.95" height="5.95" fill="#111"/>
+<rect x="176.525" y="99.875" width="5.95" height="5.95" fill="#111"/>
+<rect x="76.425" y="125.325" width="5.95" height="5.95" fill="#111"/>
+<rect x="157.625" y="125.325" width="5.95" height="5.95" fill="#111"/>
+<rect x="94.625" y="148.505" width="5.95" height="5.95" fill="#111"/>
+<rect x="139.425" y="148.505" width="5.95" height="5.95" fill="#111"/>
+<rect x="64.525" y="139.855" width="5.95" height="5.95" fill="#111"/>
+<rect x="169.525" y="139.855" width="5.95" height="5.95" fill="#111"/>
+<rect x="87.625" y="118.125" width="5.95" height="5.95" fill="#111"/>
+<rect x="146.425" y="118.125" width="5.95" height="5.95" fill="#111"/>
+<rect x="106.525" y="145.495" width="5.95" height="5.95" fill="#111"/>
+<rect x="127.525" y="145.495" width="5.95" height="5.95" fill="#111"/>
+<rect x="54.025" y="121.805" width="5.95" height="5.95" fill="#111"/>
+<rect x="180.025" y="121.805" width="5.95" height="5.95" fill="#111"/>
+<rect x="82.025" y="156.925" width="5.95" height="5.95" fill="#111"/>
+<rect x="152.025" y="156.925" width="5.95" height="5.95" fill="#111"/>
+<text x="120" y="270" text-anchor="middle" font-size="16" font-family="Arial">speckle</text></g>
+<g transform="translate(532,10)"><rect width="240" height="240" fill="#fff"/>
+<g stroke="#111" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+<polygon points="50,88 120,123 120,187 50,152" fill="#fff"/>
+<polygon points="190,88 120,123 120,187 190,152" fill="#fff"/>
+<polygon points="120,53 190,88 120,123 50,88" fill="#fff"/>
+</g>
+<polygon points="50,88 61.667,93.833 73.333,99.667 85,105.5 96.667,111.333 108.333,117.167 120,123 50,102.08 120,137.08 108.333,124.911 96.667,125.413 85,113.244 73.333,113.747 61.667,101.577" fill="#111"/>
+<polygon points="190,88 178.333,93.833 166.667,99.667 155,105.5 143.333,111.333 131.667,117.167 120,123 190,102.08 120,137.08 131.667,124.911 143.333,125.413 155,113.244 166.667,113.747 178.333,101.577" fill="#111"/>
+<text x="120" y="270" text-anchor="middle" font-size="16" font-family="Arial">fringe</text></g>
+<g transform="translate(788,10)"><rect width="240" height="240" fill="#fff"/>
+<g stroke="#111" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+<polygon points="50,88 120,123 120,187 50,152" fill="#fff"/>
+<polygon points="190,88 120,123 120,187 190,152" fill="#fff"/>
+<polygon points="120,53 190,88 120,123 50,88" fill="#fff"/>
+</g>
+<polygon points="120,66.3 163.4,88 120,109.7 76.6,88" fill="none" stroke="#111" stroke-width="2.1"/>
+<text x="120" y="270" text-anchor="middle" font-size="16" font-family="Arial">bevel</text></g>
+<g transform="translate(1044,10)"><rect width="240" height="240" fill="#fff"/>
+<g stroke="#111" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+<polygon points="50,88 120,123 120,187 50,152" fill="#fff"/>
+<polygon points="190,88 120,123 120,187 190,152" fill="#fff"/>
+<polygon points="120,53 190,88 120,123 50,88" fill="#111"/>
+</g>
+<rect x="117.025" y="64.025" width="5.95" height="5.95" fill="#fff"/>
+<rect x="117.025" y="86.775" width="5.95" height="5.95" fill="#fff"/>
+<rect x="117.025" y="106.725" width="5.95" height="5.95" fill="#fff"/>
+<rect x="131.025" y="73.825" width="5.95" height="5.95" fill="#fff"/>
+<rect x="103.025" y="73.825" width="5.95" height="5.95" fill="#fff"/>
+<rect x="145.025" y="88.525" width="5.95" height="5.95" fill="#fff"/>
+<rect x="89.025" y="88.525" width="5.95" height="5.95" fill="#fff"/>
+<rect x="129.625" y="99.725" width="5.95" height="5.95" fill="#fff"/>
+<rect x="104.425" y="99.725" width="5.95" height="5.95" fill="#fff"/>
+<rect x="153.425" y="84.325" width="5.95" height="5.95" fill="#fff"/>
+<rect x="80.625" y="84.325" width="5.95" height="5.95" fill="#fff"/>
+<rect x="139.425" y="104.275" width="5.95" height="5.95" fill="#fff"/>
+<rect x="94.625" y="104.275" width="5.95" height="5.95" fill="#fff"/>
+<rect x="160.425" y="71.725" width="5.95" height="5.95" fill="#fff"/>
+<rect x="73.625" y="71.725" width="5.95" height="5.95" fill="#fff"/>
+<rect x="124.025" y="83.275" width="5.95" height="5.95" fill="#fff"/>
+<rect x="110.025" y="83.275" width="5.95" height="5.95" fill="#fff"/>
+<rect x="57.525" y="99.875" width="5.95" height="5.95" fill="#fff"/>
+<rect x="176.525" y="99.875" width="5.95" height="5.95" fill="#fff"/>
+<rect x="76.425" y="125.325" width="5.95" height="5.95" fill="#fff"/>
+<rect x="157.625" y="125.325" width="5.95" height="5.95" fill="#fff"/>
+<rect x="94.625" y="148.505" width="5.95" height="5.95" fill="#fff"/>
+<rect x="139.425" y="148.505" width="5.95" height="5.95" fill="#fff"/>
+<rect x="64.525" y="139.855" width="5.95" height="5.95" fill="#fff"/>
+<rect x="169.525" y="139.855" width="5.95" height="5.95" fill="#fff"/>
+<rect x="87.625" y="118.125" width="5.95" height="5.95" fill="#fff"/>
+<rect x="146.425" y="118.125" width="5.95" height="5.95" fill="#fff"/>
+<rect x="106.525" y="145.495" width="5.95" height="5.95" fill="#fff"/>
+<rect x="127.525" y="145.495" width="5.95" height="5.95" fill="#fff"/>
+<rect x="54.025" y="121.805" width="5.95" height="5.95" fill="#fff"/>
+<rect x="180.025" y="121.805" width="5.95" height="5.95" fill="#fff"/>
+<rect x="82.025" y="156.925" width="5.95" height="5.95" fill="#fff"/>
+<rect x="152.025" y="156.925" width="5.95" height="5.95" fill="#fff"/>
+<text x="120" y="270" text-anchor="middle" font-size="16" font-family="Arial">solid</text></g>
+</svg>

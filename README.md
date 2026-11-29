@@ -262,7 +262,10 @@ src/main/java/com/scpmod/
 ├─ fluid/                   SCP-006 流体实现
 ├─ hume/                    Hume / HumeField / PlayerHume / ScpArchiveData
 ├─ item/                    SCP-173/131 生成器、SCP-500/005/006、档案、康德计数器
-├─ scp/                     SCP 注册表
+├─ scp/                     SCP 注册表 + ScpModule 模块系统 + ScpIds
+│  └─ module/               各 SCP 的模块实现（新增 SCP 只需写一个）
+├─ registry/                Registrar：方块/物品/声音统一注册
+├─ util/                    TickedHandler/TickRegistry、PlayerTicker、PlayerStateStore
 └─ structure/               Jigsaw 站点、不老泉结构、调试蓝图
 src/client/java/com/scpmod/client/
 ├─ hud/HumeHud.java         休谟 HUD
@@ -278,6 +281,8 @@ src/main/resources/
 
 | 路径 | 说明 |
 |---|---|
+| `docs/ADDING_AN_SCP.md` | **如何新增一个 SCP**（模块系统、tick、配置、常见坑、检查清单） |
+| `docs/templates/ExampleScpModule.java.txt` | 新 SCP 模块模板（可直接复制） |
 | `docs/ASSETS.md` | 材质/模型添加指南（方块、物品、Blockbench） |
 | `docs/BLOCKBENCH_ENTITY.md` | 用 Blockbench 制作实体模型并接入 26.2 渲染管线 |
 | `docs/labels/` | 批量生成的 SCP 收容室标牌样例 |

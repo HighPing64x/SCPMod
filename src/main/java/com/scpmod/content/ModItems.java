@@ -9,12 +9,8 @@ import com.scpmod.item.Scp005Item;
 import com.scpmod.item.ScpDocumentItem;
 import com.scpmod.item.Scp500Item;
 
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.BlockItem;
+import com.scpmod.registry.Registrar;
+
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -56,14 +52,10 @@ public final class ModItems {
 	}
 
 	private static Item registerBlockItem(String name, Block block) {
-		Identifier id = ScpMod.id(name);
-		Item item = new BlockItem(block, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)));
-		return Registry.register(BuiltInRegistries.ITEM, id, item);
+		return Registrar.blockItem(name, block);
 	}
 
 	private static Item registerItem(String name, Function<Item.Properties, Item> factory) {
-		Identifier id = ScpMod.id(name);
-		Item item = factory.apply(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)));
-		return Registry.register(BuiltInRegistries.ITEM, id, item);
+		return Registrar.item(name, factory);
 	}
 }

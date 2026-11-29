@@ -11,8 +11,6 @@ import net.minecraft.world.level.material.FluidState;
 
 /** SCP-006 液体接触效果：站在液体中持续获得再生 I（5 秒刷新）。 */
 public final class Scp006Handler {
-	private static int counter;
-
 	private Scp006Handler() {
 	}
 
@@ -21,9 +19,6 @@ public final class Scp006Handler {
 	}
 
 	public static void tick(MinecraftServer server) {
-		if (++counter % 20 != 0) {
-			return;
-		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (player.isSpectator()) {
 				continue;

@@ -3,7 +3,6 @@ package com.scpmod.block;
 import com.scpmod.dimension.ModDimensions;
 import com.scpmod.event.Scp3001Handler;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -13,7 +12,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -23,16 +21,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>原文：那些平行现实「正在逐渐创造出一个新虫洞，通向往……家」。
  * 表现：**微弱发光但无材质**（不可见方块本体），靠近时环境休谟升高，走进去即返回主世界。
  */
-public class WormholeBlock extends Block {
-	public static final MapCodec<WormholeBlock> CODEC = simpleCodec(WormholeBlock::new);
-
+public class WormholeBlock extends ScpBlock {
 	public WormholeBlock(BlockBehaviour.Properties properties) {
 		super(properties);
-	}
-
-	@Override
-	protected MapCodec<? extends Block> codec() {
-		return CODEC;
 	}
 
 	@Override

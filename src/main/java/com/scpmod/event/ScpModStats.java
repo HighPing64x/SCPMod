@@ -1,17 +1,9 @@
 package com.scpmod.event;
 
-import com.scpmod.ScpMod;
+import com.scpmod.config.JsonConfig;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import net.fabricmc.loader.api.FabricLoader;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
-
-/** Persistent settlement statistics for breach events (D14). */
-public final class ScpModStats {
-	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+/** 收容失效结算统计（config/scpmod_stats.json，跨世界累计）。 */
+public final class ScpModStats extends JsonConfig<ScpModStats> {
 	private static ScpModStats instance = new ScpModStats();
 
 	public int eventsTriggered;
@@ -26,41 +18,37 @@ public final class ScpModStats {
 		return instance;
 	}
 
-	public static Path path() {
-		return FabricLoader.getInstance().getConfigDir().resolve("scpmod_stats.json");
-	}
-
+	/** 读取后立即写回（把 sanitize 结果持久化）。 */
 	public static void load() {
-		Path path = path();
-		try {
-			if (Files.exists(path)) {
-				ScpModStats loaded = GSON.fromJson(Files.readString(path), ScpModStats.class);
-				if (loaded != null) {
-					instance = loaded;
-				}
-			}
-			instance.sanitize();
-			save();
-		} catch (Exception e) {
-			ScpMod.LOGGER.error("[scpmod] failed to load stats", e);
-		}
+		instance.loadFromDisk();
+		instance.saveToDisk();
 	}
 
-	private void sanitize() {
+	public static void save() {
+		instance.saveToDisk();
+	}
+
+	@Override
+	public String fileName() {
+		return "scpmod_stats.json";
+	}
+
+	@Override
+	protected ScpModStats self() {
+		return instance;
+	}
+
+	@Override
+	protected void replace(ScpModStats loaded) {
+		instance = loaded;
+	}
+
+	@Override
+	protected void sanitize() {
 		eventsTriggered = Math.max(0, eventsTriggered);
 		eventsRecontained = Math.max(0, eventsRecontained);
 		eventsEndedByForce = Math.max(0, eventsEndedByForce);
 		totalBreachedSeconds = Math.max(0, totalBreachedSeconds);
-	}
-
-	public static void save() {
-		Path path = path();
-		try {
-			Files.createDirectories(path.getParent());
-			Files.writeString(path, GSON.toJson(instance));
-		} catch (Exception e) {
-			ScpMod.LOGGER.error("[scpmod] failed to save stats", e);
-		}
 	}
 
 	public static String summary() {

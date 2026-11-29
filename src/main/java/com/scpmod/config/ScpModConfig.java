@@ -1,25 +1,14 @@
 package com.scpmod.config;
 
-import com.scpmod.ScpMod;
-
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import net.fabricmc.loader.api.FabricLoader;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
-/** JSON configuration (D20): no third-party config library. */
-public final class ScpModConfig {
-	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+/** 框架总开关（config/scpmod.json）。 */
+public final class ScpModConfig extends JsonConfig<ScpModConfig> {
 	private static ScpModConfig instance = new ScpModConfig();
 
-	/** Master switch for breach events. */
+	/** 收容失效事件总开关。 */
 	public boolean breachEventsEnabled = true;
-	/** Probability per player per minute of an environmental breach trigger (0 disables). */
+	/** 每玩家每分钟的环境触发概率（0 = 关闭）。 */
 	public double environmentalTriggerChance = 0.02;
-	/** Verbose logging for development. */
+	/** 开发用详细日志。 */
 	public boolean debugLogging = false;
 
 	private ScpModConfig() {
@@ -29,46 +18,35 @@ public final class ScpModConfig {
 		return instance;
 	}
 
-	public static Path path() {
-		return FabricLoader.getInstance().getConfigDir().resolve("scpmod.json");
-	}
-
 	public static void load() {
-		Path path = path();
-		try {
-			if (Files.exists(path)) {
-				ScpModConfig loaded = GSON.fromJson(Files.readString(path), ScpModConfig.class);
-				if (loaded != null) {
-					instance = loaded;
-				}
-			} else {
-				save();
-			}
-			instance.sanitize();
-			ScpMod.LOGGER.info("[scpmod] config loaded from {}", path);
-		} catch (Exception e) {
-			ScpMod.LOGGER.error("[scpmod] failed to load config, using defaults", e);
-		}
-	}
-
-	private void sanitize() {
-		if (!Double.isFinite(environmentalTriggerChance)) {
-			environmentalTriggerChance = 0.02D;
-		}
-		environmentalTriggerChance = Math.max(0.0D, Math.min(1.0D, environmentalTriggerChance));
+		instance.loadFromDisk();
 	}
 
 	public static void reload() {
-		load();
+		instance.loadFromDisk();
 	}
 
 	public static void save() {
-		Path path = path();
-		try {
-			Files.createDirectories(path.getParent());
-			Files.writeString(path, GSON.toJson(instance));
-		} catch (IOException e) {
-			ScpMod.LOGGER.error("[scpmod] failed to save config", e);
-		}
+		instance.saveToDisk();
+	}
+
+	@Override
+	public String fileName() {
+		return "scpmod.json";
+	}
+
+	@Override
+	protected ScpModConfig self() {
+		return instance;
+	}
+
+	@Override
+	protected void replace(ScpModConfig loaded) {
+		instance = loaded;
+	}
+
+	@Override
+	protected void sanitize() {
+		environmentalTriggerChance = clamp(environmentalTriggerChance, 0.0D, 1.0D, 0.02D);
 	}
 }

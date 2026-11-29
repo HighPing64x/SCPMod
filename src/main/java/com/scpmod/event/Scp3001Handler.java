@@ -24,7 +24,8 @@ public final class Scp3001Handler {
 	 * 物质腐坏：在 SCP-3001 中，随身物品以极低速率损毁
 	 * （原文：物质以非常低的速率腐坏；长时间暴露会加速）。
 	 */
-	private static final Map<UUID, Integer> DECAY_COUNTERS = new HashMap<>();
+	private static final com.scpmod.util.PlayerStateStore<Integer> DECAY_COUNTERS =
+			com.scpmod.util.PlayerStates.create();
 
 	public static void forget(UUID uuid) {
 		DECAY_COUNTERS.remove(uuid);

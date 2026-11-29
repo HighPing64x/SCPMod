@@ -17,8 +17,6 @@ import com.scpmod.event.AnomalyController;
 import com.scpmod.event.BreachEventManager;
 import com.scpmod.event.HumeHandler;
 import com.scpmod.event.ScpModStats;
-import com.scpmod.event.Scp006Events;
-import com.scpmod.event.Scp3001Restrictions;
 import com.scpmod.event.ServerTickHandler;
 import com.scpmod.scp.ScpRegistry;
 import com.scpmod.structure.StructureDiagnostics;
@@ -72,8 +70,6 @@ public class ScpMod implements ModInitializer {
 		// 注册休谟同步包（服务端 → 客户端）
 		net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay()
 				.register(com.scpmod.hume.HumeSyncPayload.TYPE, com.scpmod.hume.HumeSyncPayload.CODEC);
-		Scp006Events.register();
-		Scp3001Restrictions.register();
 		
 		
 		// 玩家重生时重置异常的目标状态（保证重生保护从重生瞬间开始计时）。
@@ -82,12 +78,14 @@ public class ScpMod implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			com.scpmod.event.AnchorManager.clear();
 			com.scpmod.event.BreachEventManager.stop();
+			com.scpmod.util.PlayerStates.clearAll();
 		});
+		// 玩家断线：一次性清理全部受管状态（无需再逐个 forget）
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			java.util.UUID uuid = handler.getPlayer().getUUID();
+			com.scpmod.util.PlayerStates.forget(uuid);
 			HumeHandler.forget(uuid);
 			AnomalyController.forget(uuid);
-			com.scpmod.event.LssLog.forget(uuid);
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			AnomalyController.noteRespawn(newPlayer);
@@ -97,7 +95,8 @@ public class ScpMod implements ModInitializer {
 			}
 		});
 
-		LOGGER.info("[scpmod] framework initialised: blocks={}, scps={}", ModBlocks.count(), ScpRegistry.size());
+		LOGGER.info("[scpmod] framework initialised: blocks={}, scps={}, tickHandlers={}",
+				ModBlocks.count(), ScpRegistry.size(), com.scpmod.util.TickRegistry.count());
 	}
 
 	public static Identifier id(String path) {

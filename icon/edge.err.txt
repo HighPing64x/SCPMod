@@ -1,0 +1,5 @@
+[1129/220525.862:ERROR:third_party\crashpad\crashpad\client\crashpad_client_win.cc:457] OpenProcess: 拒绝访问。 (0x5)
+[9040:22664:1129/220526.038:FATAL:mojo\public\cpp\platform\platform_channel.cc:187] Check failed: . : 拒绝访问。 (0x5)
+[1129/220526.039:ERROR:third_party\crashpad\crashpad\client\crashpad_client_win.cc:159] crash server failed to launch
+[9040:22472:1129/220526.044:ERROR:chrome\installer\util\google_update_settings_win.cc:546] Failed opening key Software\Microsoft\EdgeUpdate\ClientStateMedium\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062} to set usagestats; result: 5
+[9040:22472:1129/220526.045:ERROR:chrome\installer\util\google_update_settings_win.cc:589] Failed opening key Software\Microsoft\EdgeUpdate\ClientStateMedium\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062} to set urlstats; result: 5

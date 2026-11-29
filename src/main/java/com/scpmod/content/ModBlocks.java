@@ -10,11 +10,8 @@ import com.scpmod.block.Scp006LiquidBlock;
 import com.scpmod.block.TerminalBlock;
 import com.scpmod.block.WormholeBlock;
 
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
+import com.scpmod.registry.Registrar;
+
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -66,11 +63,10 @@ public final class ModBlocks {
 		ScpMod.LOGGER.debug("[scpmod] registered {} blocks", COUNT);
 	}
 
-	private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
-		Identifier id = ScpMod.id(name);
-		Block block = factory.apply(properties.setId(ResourceKey.create(Registries.BLOCK, id)));
+	private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory,
+			BlockBehaviour.Properties properties) {
 		COUNT++;
-		return Registry.register(BuiltInRegistries.BLOCK, id, block);
+		return Registrar.block(name, factory, properties);
 	}
 
 	public static int count() {

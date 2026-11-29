@@ -1,6 +1,12 @@
 package com.scpmod.scp;
 
 import com.scpmod.ScpMod;
+import com.scpmod.scp.module.Scp005Module;
+import com.scpmod.scp.module.Scp006Module;
+import com.scpmod.scp.module.Scp131Module;
+import com.scpmod.scp.module.Scp173Module;
+import com.scpmod.scp.module.Scp3001Module;
+import com.scpmod.scp.module.Scp500Module;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -16,16 +22,19 @@ public final class ScpRegistry {
 	private ScpRegistry() {
 	}
 
+	/**
+	 * 登记全部 SCP 模块。
+	 *
+	 * <p>**新增一个 SCP 只需要在这里加一行**，其余（定义/事件/tick/战利品）由
+	 * {@link ScpModules#register} 自动接线。详见 docs/ADDING_AN_SCP.md。
+	 */
 	public static void bootstrap() {
-		// M1 reference anomaly: SCP-173 (used to validate the framework end to end in M2).
-		register(new ScpDefinition(ScpMod.id("scp_173"), "scp.scpmod.scp_173", "scp.scpmod.scp_173.desc", 3, "Euclid"));
-		// SCP-500: panacea pills (Safe, 59 pills originally).
-		register(new ScpDefinition(ScpMod.id("scp_500"), "scp.scpmod.scp_500", "scp.scpmod.scp_500.desc", 1, "Safe"));
-		// SCP-005: skeleton key (Safe).
-		register(new ScpDefinition(ScpMod.id("scp_005"), "scp.scpmod.scp_005", "scp.scpmod.scp_005.desc", 1, "Safe"));
-		register(new ScpDefinition(ScpMod.id("scp_006"), "scp.scpmod.scp_006", "scp.scpmod.scp_006.desc", 1, "Safe"));
-		register(new ScpDefinition(ScpMod.id("scp_131"), "scp.scpmod.scp_131", "scp.scpmod.scp_131.desc", 1, "Safe"));
-		register(new ScpDefinition(ScpMod.id("scp_3001"), "scp.scpmod.scp_3001", "scp.scpmod.scp_3001.desc", 3, "Euclid"));
+		ScpModules.register(new Scp173Module());
+		ScpModules.register(new Scp500Module());
+		ScpModules.register(new Scp005Module());
+		ScpModules.register(new Scp006Module());
+		ScpModules.register(new Scp131Module());
+		ScpModules.register(new Scp3001Module());
 	}
 
 	public static ScpDefinition register(ScpDefinition definition) {

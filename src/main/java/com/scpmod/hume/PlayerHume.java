@@ -7,6 +7,9 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.network.codec.ByteBufCodecs;
+import com.scpmod.util.PlayerStateStore;
+import com.scpmod.util.PlayerStates;
+
 import net.minecraft.world.entity.player.Player;
 
 /** 玩家自身休谟（默认 100），持久化 + 同步到客户端（HUD 用）。 */
@@ -27,7 +30,7 @@ public final class PlayerHume {
 	}
 
 	/** 上次同步的值，避免每 tick 重复推送。 */
-	private static final java.util.Map<java.util.UUID, Double> LAST_SYNCED = new java.util.HashMap<>();
+	private static final PlayerStateStore<Double> LAST_SYNCED = PlayerStates.create();
 
 	public static void set(Player player, double hume) {
 		double clamped = Double.isFinite(hume)

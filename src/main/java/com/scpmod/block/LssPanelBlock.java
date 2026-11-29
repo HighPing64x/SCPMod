@@ -16,7 +16,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>原文：斯克兰顿博士靠它的指示灯判断自己还活着；面板本身保存着记录。
  * 这里作为 SCP-3001 的原点标记与唯一光源（微弱红光）。
  */
-public class LssPanelBlock extends Block {
+public class LssPanelBlock extends ScpBlock {
 	/** 0 = 暗，1 = 亮（每 tick 交替，形成闪烁）。 */
 	public static final IntegerProperty PHASE = IntegerProperty.create("phase", 0, 1);
 

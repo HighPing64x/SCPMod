@@ -3,7 +3,6 @@ package com.scpmod.block;
 import com.scpmod.dimension.ModDimensions;
 import com.scpmod.event.Scp3001Handler;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -15,7 +14,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -27,17 +25,11 @@ import net.minecraft.world.phys.BlockHitResult;
  * 斯克兰顿博士因此被传送至 SCP-3001。
  * 本实现：右键启动 → 3 秒过载倒计时（有音效与粒子预警）→ 把玩家吸进 SCP-3001。
  */
-public class LssDeviceBlock extends Block {
-	public static final MapCodec<LssDeviceBlock> CODEC = simpleCodec(LssDeviceBlock::new);
+public class LssDeviceBlock extends ScpBlock {
 	private static final int OVERLOAD_TICKS = 60;
 
 	public LssDeviceBlock(BlockBehaviour.Properties properties) {
 		super(properties);
-	}
-
-	@Override
-	protected MapCodec<? extends Block> codec() {
-		return CODEC;
 	}
 
 	@Override
