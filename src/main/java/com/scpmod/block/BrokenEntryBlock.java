@@ -25,7 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 public class BrokenEntryBlock extends ScpBlock {
 	public BrokenEntryBlock(BlockBehaviour.Properties properties) {
-		super(properties);
+		super(properties, BrokenEntryBlock::new);
 	}
 
 	@Override

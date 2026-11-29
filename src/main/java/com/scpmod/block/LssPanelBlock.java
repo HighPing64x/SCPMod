@@ -21,7 +21,7 @@ public class LssPanelBlock extends ScpBlock {
 	public static final IntegerProperty PHASE = IntegerProperty.create("phase", 0, 1);
 
 	public LssPanelBlock(BlockBehaviour.Properties properties) {
-		super(properties);
+		super(properties, LssPanelBlock::new);
 		this.registerDefaultState(this.stateDefinition.any().setValue(PHASE, 0));
 	}
 

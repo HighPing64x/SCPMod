@@ -73,7 +73,8 @@ public abstract class JsonConfig<T extends JsonConfig<T>> {
 			} else {
 				saveToDisk();
 			}
-			sanitize();
+			// 注意：replace() 之后 this 已不是当前单例，必须对 self() 做钳制。
+			self().sanitize();
 			ScpMod.LOGGER.info("[scpmod] config loaded: {}", path);
 		} catch (Exception e) {
 			ScpMod.LOGGER.error("[scpmod] failed to load config {}", fileName(), e);

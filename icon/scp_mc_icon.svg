@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <!-- 遮罩：为三条贯穿通道提供精准、均匀的负空间隔离，消除线条拥挤 -->
+    <mask id="inner-ring-cutout">
+      <rect width="1000" height="1000" fill="white"/>
+      <!-- 三个方向 120° 严格对称的通道切口 -->
+      <line x1="500" y1="240" x2="500" y2="500" stroke="black" stroke-width="116"/>
+      <line x1="274.8" y1="630" x2="500" y2="500" stroke="black" stroke-width="116"/>
+      <line x1="725.2" y1="630" x2="500" y2="500" stroke="black" stroke-width="116"/>
+    </mask>
+
+    <!-- 可复用箭头组件：黄金比例锐利三角箭头 + 渐变收束感 -->
+    <g id="containment-arrow">
+      <!-- 箭杆：外端平齐，内端接入箭尖 -->
+      <rect x="477" y="132" width="46" height="186" fill="#000000"/>
+      <!-- 箭尖：60° 等边三角形，呼应六边形 60°/120° 几何语言 -->
+      <polygon points="500,428 437,318 563,318" fill="#000000"/>
+    </g>
+  </defs>
+
+  <!-- 1:1 纯白正方形画布 -->
+  <rect width="1000" height="1000" fill="#FFFFFF"/>
+
+  <!-- 1. 外部装饰细框线（极简徽章级外廓，增强现代工业与收容档案感，可按需保留） -->
+  <path d="
+    M 412,86
+    L 500,35
+    L 588,86
+    L 588,224
+    L 818,357
+    L 818,605
+    L 903,654
+    L 903,755
+    L 815,806
+    L 730,757
+    L 500,890
+    L 270,757
+    L 185,806
+    L 97,755
+    L 97,654
+    L 182,605
+    L 182,357
+    L 412,224
+    Z
+  " fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="miter"/>
+
+  <!-- 2. 主外轮廓：厚重饱满的 Minecraft 等距六边形 + SCP 三向对称收容凸起 -->
+  <!-- 所有转角均遵循标准 120° 等距网格比例，视觉重心完全居中 -->
+  <path d="
+    M 426,108
+    L 500,65
+    L 574,108
+    L 574,242
+    L 794,369
+    L 794,593
+    L 876,640
+    L 876,726
+    L 802,769
+    L 720,722
+    L 500,849
+    L 280,722
+    L 198,769
+    L 124,726
+    L 124,640
+    L 206,593
+    L 206,369
+    L 426,242
+    Z
+  " fill="none" stroke="#000000" stroke-width="42" stroke-linejoin="miter"/>
+
+  <!-- 3. 内六边形主环：与外轮廓严格平行等距，被三条箭头通道干净切断 -->
+  <polygon points="500,280 690.5,390 690.5,610 500,720 309.5,610 309.5,390"
+           fill="none" stroke="#000000" stroke-width="42" stroke-linejoin="miter"
+           mask="url(#inner-ring-cutout)"/>
+
+  <!-- 4. 三个严格 120° 旋转对称的向内收容箭头 -->
+  <use href="#containment-arrow"/>
+  <use href="#containment-arrow" transform="rotate(120 500 500)"/>
+  <use href="#containment-arrow" transform="rotate(240 500 500)"/>
+
+  <!-- 5. 中心 Minecraft 等距立方体线框核心（将方块立体感与三向聚合完美结合） -->
+  <g stroke="#000000" stroke-linecap="round" stroke-linejoin="miter">
+    <!-- 立方体实心外轮廓 -->
+    <polygon points="500,446 546.8,473 546.8,527 500,554 453.2,527 453.2,473"
+             fill="#000000"/>
+    <!-- 白色反白三棱线，一眼认出这是 Minecraft 方块！且三棱线与三个箭头成 60° 交错对称 -->
+    <line x1="500" y1="500" x2="500" y2="554" stroke="#FFFFFF" stroke-width="9"/>
+    <line x1="500" y1="500" x2="453.2" y2="473" stroke="#FFFFFF" stroke-width="9"/>
+    <line x1="500" y1="500" x2="546.8" y2="473" stroke="#FFFFFF" stroke-width="9"/>
+  </g>
+
+  <!-- 6. 三个方向外凸起顶端的微缩对称装饰点（强化精密仪器与模组高级感） -->
+  <circle cx="500" cy="106" r="7" fill="#000000"/>
+  <circle cx="500" cy="106" r="7" fill="#000000" transform="rotate(120 500 500)"/>
+  <circle cx="500" cy="106" r="7" fill="#000000" transform="rotate(240 500 500)"/>
+</svg>

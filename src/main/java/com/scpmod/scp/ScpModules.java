@@ -33,22 +33,21 @@ public final class ScpModules {
 		if (BY_ID.containsKey(id)) {
 			throw new IllegalStateException("[scpmod] duplicate SCP module id: " + id);
 		}
-		BY_ID.put(id, module);
-		ORDER.add(module);
+		// 先完成全部接线，最后才对外发布：任何一步抛异常都不会留下半个模块。
+		module.registerContent();
+		module.registerEvents();
 
-		// 1) 定义（供档案 / 命令 / 收容单元使用）
 		ScpRegistry.register(new ScpDefinition(
 				ScpMod.id(id), module.nameKey(), module.descriptionKey(),
 				module.threat(), module.classification()));
 
-		// 2) 内容与事件
-		module.registerContent();
-		module.registerEvents();
-
-		// 3) tick
 		for (TickedHandler ticker : module.tickers()) {
 			TickRegistry.register(ticker);
 		}
+
+		// 对外可见（原子发布）
+		BY_ID.put(id, module);
+		ORDER.add(module);
 		return module;
 	}
 
@@ -60,8 +59,9 @@ public final class ScpModules {
 		return BY_ID.get(path);
 	}
 
+	/** 只读视图，外部无法改坏注册表顺序。 */
 	public static Collection<ScpModule> all() {
-		return ORDER;
+		return java.util.Collections.unmodifiableList(ORDER);
 	}
 
 	public static int size() {

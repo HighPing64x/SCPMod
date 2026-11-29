@@ -48,9 +48,11 @@ public static void dispatch(MinecraftServer server) {
 		for (int i = 0; i < ENTRIES.size(); i++) {
 			Entry entry = ENTRIES.get(i);
 			int interval = Math.max(1, entry.handler.intervalTicks());
-			if (++entry.counter % interval != 0) {
+			// 用「累加到间隔即清零」而不是取模：避免 int 溢出与间隔动态变化时的相位错乱。
+			if (++entry.counter < interval) {
 				continue;
 			}
+			entry.counter = 0;
 			try {
 				entry.handler.tick(server);
 			} catch (Exception e) {

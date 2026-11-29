@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-label="Minecraft SCP Mod Icon">
+  <rect width="100" height="100" fill="#0d0d0d"/>
+  <polygon points="50,10 15.359,30 15.359,70 50,90 84.641,70 84.641,30" fill="none" stroke="#f5f5f5" stroke-width="4.8" stroke-linejoin="miter"/>
+  <polygon points="41.6,8.32 58.4,8.32 55.398,3.12 44.602,3.12" fill="#f5f5f5"/>
+  <polygon points="18.104,78.115 9.704,63.565 6.702,68.765 12.1,78.115" fill="#f5f5f5"/>
+  <polygon points="90.296,63.565 81.896,78.115 87.9,78.115 93.298,68.765" fill="#f5f5f5"/>
+  <polyline points="44.492,26.68 27.05,36.75 27.05,56.89" fill="none" stroke="#f5f5f5" stroke-width="4.2" stroke-linejoin="miter" stroke-linecap="butt"/>
+  <polyline points="32.558,66.43 50,76.5 67.442,66.43" fill="none" stroke="#f5f5f5" stroke-width="4.2" stroke-linejoin="miter" stroke-linecap="butt"/>
+  <polyline points="72.95,56.89 72.95,36.75 55.508,26.68" fill="none" stroke="#f5f5f5" stroke-width="4.2" stroke-linejoin="miter" stroke-linecap="butt"/>
+  <polygon points="50,36.2 46.882,30.8 48.55,20.5 51.45,20.5 53.118,30.8" fill="#f5f5f5"/>
+  <polygon points="38.049,56.9 34.931,62.3 25.177,66.006 23.727,63.494 31.813,56.9" fill="#f5f5f5"/>
+  <polygon points="61.951,56.9 68.187,56.9 76.273,63.494 74.823,66.006 65.069,62.3" fill="#f5f5f5"/>
+  <g stroke="#f5f5f5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+    <polygon points="41.167,44.9 50,50 50,60.2 41.167,55.1" fill="#0d0d0d"/>
+    <polygon points="58.833,44.9 58.833,55.1 50,60.2 50,50" fill="#0d0d0d"/>
+    <polygon points="50,39.8 58.833,44.9 50,50 41.167,44.9" fill="#0d0d0d"/>
+  </g>
+  <polygon points="50,42.248 54.593,44.9 50,47.552 45.407,44.9" fill="none" stroke="#f5f5f5" stroke-width="1.05" stroke-linejoin="round"/>
+</svg>

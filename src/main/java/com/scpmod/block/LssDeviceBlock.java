@@ -29,7 +29,7 @@ public class LssDeviceBlock extends ScpBlock {
 	private static final int OVERLOAD_TICKS = 60;
 
 	public LssDeviceBlock(BlockBehaviour.Properties properties) {
-		super(properties);
+		super(properties, LssDeviceBlock::new);
 	}
 
 	@Override
