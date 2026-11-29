@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class WormholeBlock extends ScpBlock {
 	public WormholeBlock(BlockBehaviour.Properties properties) {
-		super(properties, WormholeBlock::new);
+		super(properties);
 	}
 
 	@Override

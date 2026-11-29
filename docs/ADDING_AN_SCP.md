@@ -143,7 +143,8 @@ public static final Item SCP_999 = registerItem("scp_999",
 
 ### 方块
 
-普通方块（无 BlockEntity）继承 `ScpBlock`，**不用写 MapCodec 样板**：
+普通方块（无 BlockEntity）继承 `ScpBlock`，**完全不用写 MapCodec 样板**
+（`Block` 自身已提供具体实现）：
 
 ```java
 public class Scp999Block extends ScpBlock {

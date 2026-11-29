@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -20,7 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * 是收容现实扭曲类异常的核心设备。在这里：右键开/关，开启时把周围 32 格内
  * 玩家身上的「环境同化」效果抵消——即自身休谟不再被环境拉低。
  */
-public class ScrantonAnchorBlock extends Block {
+public class ScrantonAnchorBlock extends ScpBlock {
 	public ScrantonAnchorBlock(BlockBehaviour.Properties properties) {
 		super(properties);
 	}

@@ -34,6 +34,7 @@ $checks = [ordered]@{
   'anomaly body spawned'         = 'anomaly body spawned'
   'event re-contained'           = 'event phase=CONTAINED'
   'anomaly body removed'         = 'anomaly body removed'
+  'module framework wired'       = 'frameworkSelfTest=true .*consistent=true'
   'hume system online'           = 'humeSelfTest=true constants=True'
   'nexus dimension registered'   = 'scp3001Dimension=True'
   'neck_snap damage type loaded' = 'neckSnapDamageTypeLoaded=true'

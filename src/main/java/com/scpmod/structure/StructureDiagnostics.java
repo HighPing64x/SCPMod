@@ -53,6 +53,7 @@ public final class StructureDiagnostics {
 	}
 
 	private static void runSelfTest(ServerLevel level) {
+		frameworkSelfTest();
 		blueprintSelfTest(level);
 		humeSelfTest(level);
 		TagKey<Structure> tag = TagKey.create(Registries.STRUCTURE, ScpMod.id("scp_stations"));
@@ -78,6 +79,22 @@ public final class StructureDiagnostics {
 	}
 
 	/** Validates the blueprint + block-entity path directly on a live level (no worldgen involved). */
+	/**
+	 * 框架自检：模块系统与 tick 调度表是否接线完整。
+	 *
+	 * <p>如果有人绕开 {@code ScpModule} 直接往旧路径塞逻辑，这里会暴露出来。
+	 */
+	private static void frameworkSelfTest() {
+		int modules = com.scpmod.scp.ScpModules.size();
+		int definitions = com.scpmod.scp.ScpRegistry.size();
+		int tickers = com.scpmod.util.TickRegistry.count();
+		int stores = com.scpmod.util.PlayerStates.storeCount();
+		boolean consistent = modules == definitions && modules > 0;
+		ScpMod.LOGGER.info(
+				"[scpmod][selftest] frameworkSelfTest=true scpModules={} definitions={} tickHandlers={} playerStores={} consistent={}",
+				modules, definitions, tickers, stores, consistent);
+	}
+
 	/** 休谟系统自检：验证常量、领域查询与玩家附件可用。 */
 	private static void humeSelfTest(ServerLevel level) {
 		boolean constantsOk = com.scpmod.hume.Hume.BASELINE == 100.0D
