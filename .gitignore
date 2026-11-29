@@ -25,6 +25,10 @@ runserver.log
 Thumbs.db
 desktop.ini
 
+# 浏览器配置目录（曾被误提交，含凭证，永不入库）
+icon/.ch1/
+*.ch1/
+
 # crash / heap dumps
 crash-reports/
 logs/
