@@ -30,6 +30,7 @@ public final class BreachEventManager {
 
 	private static Phase phase = Phase.IDLE;
 	private static int ticksRemaining;
+	private static int warningTicksTotal;
 	private static int breachedTicks;
 	private static Identifier activeScp;
 	private static BlockPos origin = BlockPos.ZERO;
@@ -81,7 +82,8 @@ public final class BreachEventManager {
 		activeScp = Identifier.tryParse(scpId == null ? "" : scpId);
 		origin = pos.immutable();
 		phase = Phase.WARNING;
-		ticksRemaining = Math.max(1, EventConfig.get().breachWarningSeconds) * 20;
+		warningTicksTotal = Math.max(1, EventConfig.get().breachWarningSeconds) * 20;
+		ticksRemaining = warningTicksTotal;
 		breachedTicks = 0;
 		ScpModStats.get().eventsTriggered++;
 		ScpModStats.save();
@@ -114,7 +116,7 @@ public final class BreachEventManager {
 				}
 				addAllPlayers();
 				if (bossBar != null) {
-					bossBar.setProgress(Math.max(0.0F, ticksRemaining / (float) (Math.max(1, EventConfig.get().breachWarningSeconds) * 20)));
+					bossBar.setProgress(Math.max(0.0F, ticksRemaining / (float) warningTicksTotal));
 				}
 				if (--ticksRemaining <= 0) {
 					phase = Phase.BREACHED;
@@ -192,6 +194,7 @@ public final class BreachEventManager {
 		AnomalyController.despawn();
 		phase = Phase.IDLE;
 		ticksRemaining = 0;
+		warningTicksTotal = 0;
 		breachedTicks = 0;
 		activeScp = null;
 		origin = BlockPos.ZERO;

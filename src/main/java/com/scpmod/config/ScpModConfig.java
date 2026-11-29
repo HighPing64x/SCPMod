@@ -44,10 +44,18 @@ public final class ScpModConfig {
 			} else {
 				save();
 			}
+			instance.sanitize();
 			ScpMod.LOGGER.info("[scpmod] config loaded from {}", path);
 		} catch (Exception e) {
 			ScpMod.LOGGER.error("[scpmod] failed to load config, using defaults", e);
 		}
+	}
+
+	private void sanitize() {
+		if (!Double.isFinite(environmentalTriggerChance)) {
+			environmentalTriggerChance = 0.02D;
+		}
+		environmentalTriggerChance = Math.max(0.0D, Math.min(1.0D, environmentalTriggerChance));
 	}
 
 	public static void reload() {

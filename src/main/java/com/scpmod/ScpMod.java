@@ -79,9 +79,16 @@ public class ScpMod implements ModInitializer {
 		// 玩家重生时重置异常的目标状态（保证重生保护从重生瞬间开始计时）。
 		// 玩家断开时清理休谟缓存（避免 UUID 泄漏）
 		// 服务器停止时清空锚集合（避免跨存档残留）
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> com.scpmod.event.AnchorManager.clear());
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-				HumeHandler.forget(handler.getPlayer().getUUID()));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			com.scpmod.event.AnchorManager.clear();
+			com.scpmod.event.BreachEventManager.stop();
+		});
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			java.util.UUID uuid = handler.getPlayer().getUUID();
+			HumeHandler.forget(uuid);
+			AnomalyController.forget(uuid);
+			com.scpmod.event.LssLog.forget(uuid);
+		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			AnomalyController.noteRespawn(newPlayer);
 			// 在 SCP-3001 中死亡后不应继续留在那里——送回主世界

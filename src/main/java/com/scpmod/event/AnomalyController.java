@@ -132,6 +132,11 @@ public final class AnomalyController {
 		}
 	}
 
+	public static void forget(UUID uuid) {
+		PLAYER_STATE.remove(uuid);
+		NEAR_STATE.remove(uuid);
+	}
+
 	public static void tick() {
 		if (body == null || body.isRemoved()) {
 			body = null;

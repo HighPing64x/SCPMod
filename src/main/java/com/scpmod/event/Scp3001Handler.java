@@ -11,6 +11,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 /** SCP-3001「红实体现实」：进入后施加持续的失明/缓慢，只有远处一点红光。 */
 public final class Scp3001Handler {
 	private Scp3001Handler() {
@@ -20,7 +24,11 @@ public final class Scp3001Handler {
 	 * 物质腐坏：在 SCP-3001 中，随身物品以极低速率损毁
 	 * （原文：物质以非常低的速率腐坏；长时间暴露会加速）。
 	 */
-	private static int decayCounter;
+	private static final Map<UUID, Integer> DECAY_COUNTERS = new HashMap<>();
+
+	public static void forget(UUID uuid) {
+		DECAY_COUNTERS.remove(uuid);
+	}
 
 	public static void decayTick(ServerPlayer player) {
 		if (!(player.level() instanceof ServerLevel level)) {
@@ -28,7 +36,8 @@ public final class Scp3001Handler {
 		}
 		// 每 200 tick 随机损伤一件物品 1 点耐久（或消耗 1 个食物）。
 		// 用独立计数器而非 tickCount：tickCount 依赖实体年龄，进入时机不对会很久不触发。
-		if (++decayCounter % 10 != 0) {
+		int counter = DECAY_COUNTERS.merge(player.getUUID(), 1, Integer::sum);
+		if (counter % 10 != 0) {
 			return;
 		}
 		var inventory = player.getInventory();
@@ -142,6 +151,7 @@ public final class Scp3001Handler {
 		if (overworld == null) {
 			return;
 		}
+		DECAY_COUNTERS.remove(player.getUUID());
 		// 26.2：从服务器的 RespawnData 取全局出生点。
 		var respawnData = player.level().getServer().getRespawnData();
 		BlockPos spawn = respawnData.pos();
@@ -161,6 +171,8 @@ public static void enter(ServerPlayer player) {
 		BlockPos pos = new BlockPos(0, 64, 0);
 		// 保证落点区块已加载，否则 setBlock 无效
 		target.getChunk(pos);
+		resetOriginArea(target, pos);
+		DECAY_COUNTERS.remove(player.getUUID());
 		// 原点：脚下铺一块黑曜石落脚，旁边放 LSS 控制面板（那盏始终闪烁的小红灯）。
 		target.setBlockAndUpdate(pos.below(), Blocks.OBSIDIAN.defaultBlockState());
 		// 清空玩家周围，避免卡在方块里

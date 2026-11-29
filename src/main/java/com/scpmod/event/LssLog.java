@@ -31,6 +31,10 @@ public final class LssLog {
 	private LssLog() {
 	}
 
+	public static void forget(java.util.UUID uuid) {
+		PROGRESS.remove(uuid);
+	}
+
 	/** 玩家已完整读完几轮日志。 */
 	public static int cyclesCompleted(ServerPlayer player) {
 		return PROGRESS.getOrDefault(player.getUUID(), 0) / ENTRIES.size();

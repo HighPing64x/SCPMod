@@ -27,11 +27,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class HumeHandler {
 	private static int counter;
 
-	/** 低于此值开始削减血量上限。 */
-	private static final double HARM_THRESHOLD = 40.0D;
-	/** 血量上限最低比例（关键：不为 0，避免上限归零导致循环死亡）。 */
-	private static final double MIN_CAP_RATIO = 0.15D;
-
 	/** 玩家「原始」血量上限（未被休谟削减过）。 */
 	private static final java.util.Map<java.util.UUID, Double> ORIGINAL_MAX_HEALTH = new java.util.HashMap<>();
 	/** 刚离开低休谟维度的缓冲期（毫秒时间戳）。 */
@@ -55,7 +50,7 @@ public final class HumeHandler {
 		HumeConfig cfg = HumeConfig.get();
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (player.isSpectator() || player.isCreative()) {
-				applyHealthCap(player, Hume.BASELINE);
+				applyHealthCap(player, Hume.BASELINE, HumeConfig.get());
 				continue;
 			}
 
@@ -69,7 +64,7 @@ public final class HumeHandler {
 				double pull = Math.max(0.2D, anchorStrength);
 				own = own + (Hume.BASELINE - own) * pull;
 				PlayerHume.set(player, own);
-				applyHealthCap(player, own);
+				applyHealthCap(player, own, cfg);
 				continue;
 			}
 
@@ -97,9 +92,9 @@ public final class HumeHandler {
 			Long grace = GRACE_UNTIL.get(player.getUUID());
 			boolean inGrace = grace != null && System.currentTimeMillis() < grace;
 			if (lowRealityZone || inGrace) {
-				applyHealthCap(player, Hume.BASELINE);
+				applyHealthCap(player, Hume.BASELINE, cfg);
 			} else {
-				applyHealthCap(player, own);
+				applyHealthCap(player, own, cfg);
 			}
 
 			// ── 4) SCP-3001 内：物品腐坏 + 精神恶化
@@ -126,7 +121,7 @@ public final class HumeHandler {
 	 * <p><b>关键保护</b>：最低比例固定为 15%，绝不会变成 0 或负数。
 	 * 否则上限归零 → 玩家立即死亡 → 重生后休谟仍低 → 循环死亡。
 	 */
-	private static void applyHealthCap(ServerPlayer player, double hume) {
+	private static void applyHealthCap(ServerPlayer player, double hume, HumeConfig cfg) {
 		var attribute = player.getAttribute(Attributes.MAX_HEALTH);
 		if (attribute == null) {
 			return;
@@ -134,11 +129,11 @@ public final class HumeHandler {
 		double original = ORIGINAL_MAX_HEALTH.computeIfAbsent(player.getUUID(),
 				uuid -> player.getAttributeBaseValue(Attributes.MAX_HEALTH));
 		double ratio;
-		if (hume >= HARM_THRESHOLD) {
+		if (hume >= cfg.harmThreshold) {
 			ratio = 1.0D;
 		} else {
-			double t = Math.max(0.0D, hume / HARM_THRESHOLD);
-			ratio = MIN_CAP_RATIO + (1.0D - MIN_CAP_RATIO) * t;
+			double t = Math.max(0.0D, hume / cfg.harmThreshold);
+			ratio = cfg.minHealthRatio + (1.0D - cfg.minHealthRatio) * t;
 		}
 		float target = (float) (original * ratio);
 		if (Math.abs(attribute.getBaseValue() - target) > 0.01F) {
@@ -154,6 +149,7 @@ public final class HumeHandler {
 		ORIGINAL_MAX_HEALTH.remove(uuid);
 		GRACE_UNTIL.remove(uuid);
 		INSIDE_TICKS.remove(uuid);
+		com.scpmod.event.Scp3001Handler.forget(uuid);
 		com.scpmod.hume.PlayerHume.forgetSync(uuid);
 	}
 }

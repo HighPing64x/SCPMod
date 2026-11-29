@@ -30,7 +30,9 @@ public final class PlayerHume {
 	private static final java.util.Map<java.util.UUID, Double> LAST_SYNCED = new java.util.HashMap<>();
 
 	public static void set(Player player, double hume) {
-		double clamped = Math.max(0.0D, Math.min(2000.0D, hume));
+		double clamped = Double.isFinite(hume)
+				? Math.max(0.0D, Math.min(2000.0D, hume))
+				: Hume.BASELINE;
 		player.setAttached(VALUE, clamped);
 		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
 			Double last = LAST_SYNCED.get(serverPlayer.getUUID());

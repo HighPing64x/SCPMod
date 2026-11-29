@@ -94,7 +94,7 @@ public final class HumeField {
 
 	/** 修改某维度的基底休谟（供配置文件/指令用）。 */
 	public static void setBase(ResourceKey<Level> dimension, double hume) {
-		BASE.put(dimension, Math.max(0.0D, hume));
+		BASE.put(dimension, Double.isFinite(hume) ? Math.max(0.0D, hume) : Hume.BASELINE);
 	}
 
 	/** 临时覆盖（事件用），设为 null 取消覆盖。 */
@@ -102,7 +102,7 @@ public final class HumeField {
 		if (hume == null) {
 			OVERRIDE.remove(dimension);
 		} else {
-			OVERRIDE.put(dimension, Math.max(0.0D, hume));
+			OVERRIDE.put(dimension, Double.isFinite(hume) ? Math.max(0.0D, hume) : Hume.BASELINE);
 		}
 	}
 }

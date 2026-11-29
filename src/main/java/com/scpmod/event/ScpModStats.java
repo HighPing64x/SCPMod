@@ -39,9 +39,18 @@ public final class ScpModStats {
 					instance = loaded;
 				}
 			}
+			instance.sanitize();
+			save();
 		} catch (Exception e) {
 			ScpMod.LOGGER.error("[scpmod] failed to load stats", e);
 		}
+	}
+
+	private void sanitize() {
+		eventsTriggered = Math.max(0, eventsTriggered);
+		eventsRecontained = Math.max(0, eventsRecontained);
+		eventsEndedByForce = Math.max(0, eventsEndedByForce);
+		totalBreachedSeconds = Math.max(0, totalBreachedSeconds);
 	}
 
 	public static void save() {
