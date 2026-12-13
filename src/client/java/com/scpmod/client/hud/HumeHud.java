@@ -1,7 +1,6 @@
 package com.scpmod.client.hud;
 
 import com.scpmod.hume.Hume;
-import com.scpmod.hume.HumeField;
 import com.scpmod.hume.PlayerHume;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
@@ -18,8 +17,9 @@ public class HumeHud implements HudElement {
 		if (minecraft.player == null || !com.scpmod.config.HumeConfig.get().showHud) {
 			return;
 		}
-		double own = PlayerHume.getClientValue();
-		double ambient = HumeField.getAt(minecraft.player.level(), minecraft.player.blockPosition());
+		double own = PlayerHume.getClientOwn();
+		// 服务端权威值（虫洞/现实锚的修正只有服务端知道）
+		double ambient = PlayerHume.getClientAmbient();
 		// 只在休谟偏离基准或环境异常时显示，避免正常游玩时干扰视野。
 		if (Math.abs(own - Hume.BASELINE) < 1.0D && Math.abs(ambient - Hume.BASELINE) < 1.0D) {
 			return;

@@ -6,8 +6,23 @@ repositories {
 	mavenCentral()
 }
 
+// Only the explicit self-test invocation changes Loom's server run configuration.
+def selfTestId = gradle.startParameter.projectProperties.get('scpmodSelftestId')
+if (selfTestId != null && !(selfTestId ==~ /[0-9a-f]{32}/)) {
+	throw new GradleException('Invalid scpmodSelftestId: expected a 32-character hexadecimal run ID')
+}
+
 loom {
 	splitEnvironmentSourceSets()
+
+	if (selfTestId != null) {
+		runs {
+			server {
+				runDir "build/selftest/${selfTestId}"
+				vmArg '-Dscpmod.selftest=true'
+			}
+		}
+	}
 
 	mods {
 		"scpmod" {

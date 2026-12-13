@@ -18,13 +18,16 @@ public final class ServerTickHandler {
 
 	public static void register() {
 		// 框架级处理器
-		TickRegistry.register(SimpleTicker.of("breach_event", 1, server -> BreachEventManager.tick()));
 		TickRegistry.register(SimpleTicker.of("anomaly_adopt", 1, server -> {
 			for (ServerLevel level : server.getAllLevels()) {
 				AnomalyController.ensureAdopted(level);
 			}
 		}));
-		TickRegistry.register(SimpleTicker.of("anomaly_tick", 1, server -> AnomalyController.tick()));
+		TickRegistry.register(SimpleTicker.of("anomaly_tick", 1, server -> {
+			for (ServerLevel level : server.getAllLevels()) {
+				AnomalyController.tick(level);
+			}
+		}));
 		TickRegistry.register(SimpleTicker.of("hume", 20, HumeHandler::tick));
 
 		// SCP 级处理器由各自的 ScpModule 注册（见 ScpModules.register）。

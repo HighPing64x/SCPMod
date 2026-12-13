@@ -4,9 +4,9 @@ package com.scpmod.config;
 public final class ScpModConfig extends JsonConfig<ScpModConfig> {
 	private static ScpModConfig instance = new ScpModConfig();
 
-	/** 收容失效事件总开关。 */
+	/** 兼容旧配置保留。收容突破暂时禁用，此开关不生效。 */
 	public boolean breachEventsEnabled = true;
-	/** 每玩家每分钟的环境触发概率（0 = 关闭）。 */
+	/** 兼容旧配置保留。突破禁用期间环境触发概率不生效。 */
 	public double environmentalTriggerChance = 0.02;
 	/** 开发用详细日志。 */
 	public boolean debugLogging = false;
@@ -18,16 +18,16 @@ public final class ScpModConfig extends JsonConfig<ScpModConfig> {
 		return instance;
 	}
 
-	public static void load() {
-		instance.loadFromDisk();
+	public static boolean load() {
+		return instance.loadFromDisk();
 	}
 
-	public static void reload() {
-		instance.loadFromDisk();
+	public static boolean reload() {
+		return load();
 	}
 
-	public static void save() {
-		instance.saveToDisk();
+	public static boolean save() {
+		return instance.saveToDisk();
 	}
 
 	@Override

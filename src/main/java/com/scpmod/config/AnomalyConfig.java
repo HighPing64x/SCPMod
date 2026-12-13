@@ -36,12 +36,12 @@ public final class AnomalyConfig extends JsonConfig<AnomalyConfig> {
 		return instance;
 	}
 
-	public static void load() {
-		instance.loadFromDisk();
+	public static boolean load() {
+		return instance.loadFromDisk();
 	}
 
-	public static void save() {
-		instance.saveToDisk();
+	public static boolean save() {
+		return instance.saveToDisk();
 	}
 
 	@Override

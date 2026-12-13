@@ -144,5 +144,12 @@
 	"message.scpmod.lss.no_exit": "面板只是记录。真正的出口在黑暗里的某个地方。",
 	"hud.scpmod.hume.title": "休谟指数",
 	"message.scpmod.scp3001.title": "你觉得你在消散",
-	"message.scpmod.scp3001.subtitle": "你需要迅速找到周围的 C 类虫洞"
+	"message.scpmod.scp3001.subtitle": "你需要迅速找到周围的 C 类虫洞",
+	"message.scpmod.containment.disabled": "收容突破功能已暂时停用：终端不再布防或收容。",
+	"message.scpmod.scp3001.relocated": "你被拽回了地面。",
+	"message.scpmod.scp3001.no_exit_yet": "虫洞尚未成形……再试一次。",
+	"message.scpmod.hume.repaired": "已把该玩家的血量基准设为 %s。",
+	"message.scpmod.hume.repair.invalid": "无效的数值。",
+	"command.scpmod.reload.failed": "配置重载失败，已保留原配置（详见日志）。",
+	"command.scpmod.anomaly.none": "当前维度没有可清除的雕像。"
 }

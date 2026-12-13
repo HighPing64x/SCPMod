@@ -12,7 +12,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
@@ -32,12 +31,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Server-side behaviour of the released anomaly (SCP-173 prototype).
+ * 独立 SCP-173。按 ServerLevel 实例隔离存档、维度与控制器。
  *
  * <p>Source (SCP-173): "该物体在直接视线内无法移动", attacks by snapping the neck. Observed = the
  * anomaly is inside the player's field of view (configurable, default 70°) with an unobstructed
@@ -47,104 +47,118 @@ import java.util.UUID;
  * their post-respawn protection window; the anomaly does not chase those either.
  */
 public final class AnomalyController {
-	private static final Map<UUID, PlayerState> PLAYER_STATE = new HashMap<>();
-	private static final Map<UUID, Boolean> NEAR_STATE = new HashMap<>();
+	private static final Map<ServerLevel, AnomalyController> CONTROLLERS = new IdentityHashMap<>();
+	private final Map<UUID, PlayerState> playerState = new HashMap<>();
+	private final Map<UUID, Boolean> nearState = new HashMap<>();
+	private Scp173Entity body;
+	private long lastAttackTick;
+	private List<BlockPos> path = new ArrayList<>();
+	private int pathIndex;
+	private long lastPathTick;
+	private long stallUntilTick;
+	private int scanDelay;
+	private long nextScrapeTick;
+	private final java.util.Random random = new java.util.Random();
 
-	private static Scp173Entity body;
-	private static long lastAttackTick;
-	private static List<BlockPos> path = new ArrayList<>();
-	private static int pathIndex;
-	private static long lastPathTick;
-	private static long stallUntilTick;
-	private static long lastAdoptScanTick;
-	private static long nextScrapeTick;
-	private static final java.util.Random RANDOM = new java.util.Random();
+	private record PlayerState(long lastSeenTick, long spawnAtTick, boolean alive) {}
 
-	private record PlayerState(long lastSeenTick, long spawnAtTick, boolean alive) {
+	private AnomalyController() {}
+
+	private boolean activeIn(ServerLevel level) {
+		return body != null && !body.isRemoved() && body.level() == level;
 	}
 
-	private AnomalyController() {
+	public static boolean isActive(ServerLevel level) {
+		AnomalyController controller = CONTROLLERS.get(level);
+		return controller != null && controller.activeIn(level);
 	}
 
 	public static boolean isActive() {
-		return body != null && !body.isRemoved();
+		return CONTROLLERS.keySet().stream().anyMatch(AnomalyController::isActive);
 	}
 
+	/** 生成器只替换当前维度的活动雕像。 */
 	public static void spawn(ServerLevel level, BlockPos origin) {
-		despawn();
 		Scp173Entity entity = new Scp173Entity(ModEntities.SCP_173, level);
 		entity.setPos(origin.getX() + 0.5D, origin.getY(), origin.getZ() + 0.5D);
 		entity.setInvulnerable(true);
 		entity.setCustomName(Component.translatable("entity.scpmod.scp_173"));
-		level.addFreshEntity(entity);
-		body = entity;
-		lastAttackTick = 0L;
-		PLAYER_STATE.clear();
-		NEAR_STATE.clear();
-		path = new ArrayList<>();
-		pathIndex = 0;
-		ScpMod.LOGGER.info("[scpmod] anomaly body spawned at {}", origin);
+		if (level.addFreshEntity(entity)) {
+			despawn(level);
+			adopt(entity);
+			ScpMod.LOGGER.info("[scpmod] anomaly body spawned at {}", origin);
+		}
 	}
 
-	/** 世界重载后接管已存在的 173 实体（静态引用在重进世界后会丢失）。 */
+	/** 仅查询本维度的已加载实体，首帧立即接管，空闲时每 20 tick 重试。 */
 	public static void ensureAdopted(ServerLevel level) {
-		if (isActive()) {
+		AnomalyController current = CONTROLLERS.computeIfAbsent(level, ignored -> new AnomalyController());
+		if (current.activeIn(level)) {
 			return;
 		}
-		long now = level.getGameTime();
-		if (now - lastAdoptScanTick < 20L) {
+		if (current.body != null) {
+			current = new AnomalyController();
+			CONTROLLERS.put(level, current);
+		}
+		if (current.scanDelay > 0) {
+			current.scanDelay--;
 			return;
 		}
-		lastAdoptScanTick = now;
-		java.util.List<Scp173Entity> found = level.getEntities(
-				EntityTypeTest.forClass(Scp173Entity.class),
+		current.scanDelay = 19;
+		List<Scp173Entity> found = level.getEntitiesOfClass(Scp173Entity.class,
 				AABB.ofSize(new Vec3(0.0D, 64.0D, 0.0D), 6.0E7D, 6.0E7D, 6.0E7D),
-				entity -> !entity.isRemoved());
+				entity -> !entity.isRemoved() && entity.level() == level);
 		if (!found.isEmpty()) {
 			adopt(found.get(0));
 		}
 	}
 
-	/** 把已有实体设为当前活动异常。 */
 	public static void adopt(Scp173Entity entity) {
-		if (entity == null || entity.isRemoved()) {
+		if (entity == null || entity.isRemoved() || !(entity.level() instanceof ServerLevel level)) {
 			return;
 		}
 		entity.setInvulnerable(true);
 		entity.setNoGravity(false);
-		body = entity;
-		lastAttackTick = 0L;
-		PLAYER_STATE.clear();
-		NEAR_STATE.clear();
-		path = new ArrayList<>();
-		pathIndex = 0;
-		stallUntilTick = 0L;
-		ScpMod.LOGGER.info("[scpmod] adopted existing anomaly body at {}", entity.blockPosition());
+		AnomalyController controller = new AnomalyController();
+		controller.body = entity;
+		CONTROLLERS.put(level, controller);
 	}
 
-	public static void despawn() {
-		if (body != null) {
-			body.discard();
-			body = null;
-			PLAYER_STATE.clear();
-			NEAR_STATE.clear();
-			ScpMod.LOGGER.info("[scpmod] anomaly body removed");
+	/** 仅显式移除当前维度的活动雕像。 */
+	public static boolean despawn(ServerLevel level) {
+		AnomalyController current = CONTROLLERS.remove(level);
+		if (current == null || !current.activeIn(level)) {
+			return false;
 		}
+		current.body.discard();
+		ScpMod.LOGGER.info("[scpmod] anomaly body removed");
+		return true;
+	}
+
+	/** 卸载时仅释放运行态，保留实体供下次接管。 */
+	public static void clearRuntime(ServerLevel level) {
+		CONTROLLERS.remove(level);
+	}
+
+	public static void clearRuntime() {
+		CONTROLLERS.clear();
 	}
 
 	public static void forget(UUID uuid) {
-		PLAYER_STATE.remove(uuid);
-		NEAR_STATE.remove(uuid);
+		for (AnomalyController controller : CONTROLLERS.values()) {
+			controller.playerState.remove(uuid);
+			controller.nearState.remove(uuid);
+		}
 	}
 
-	public static void tick() {
-		if (body == null || body.isRemoved()) {
-			body = null;
-			return;
+	public static void tick(ServerLevel level) {
+		AnomalyController controller = CONTROLLERS.get(level);
+		if (controller != null && controller.activeIn(level)) {
+			controller.tickBody(level);
 		}
-		if (!(body.level() instanceof ServerLevel level)) {
-			return;
-		}
+	}
+
+	private void tickBody(ServerLevel level) {
 		AnomalyConfig cfg = AnomalyConfig.get();
 		long now = level.getGameTime();
 		updateAmbientMessages(level, cfg);
@@ -153,7 +167,7 @@ public final class AnomalyController {
 		boolean observed = isObservedByAnyone(level);
 		if (!observed) {
 			if (now >= nextScrapeTick) {
-				nextScrapeTick = now + 200L + RANDOM.nextInt(200);
+				nextScrapeTick = now + 200L + random.nextInt(200);
 				level.playSound(null, body.blockPosition(), ModSounds.SCRAPE, SoundSource.AMBIENT, 1.0F, 0.7F);
 			}
 		}
@@ -217,26 +231,29 @@ public final class AnomalyController {
 		}
 	}
 
-	/** 玩家重生回调：从重生这一刻重新计算保护期。 */
 	public static void noteRespawn(ServerPlayer player) {
 		if (player == null || !(player.level() instanceof ServerLevel level)) {
 			return;
 		}
-		long now = level.getGameTime();
-		PLAYER_STATE.put(player.getUUID(), new PlayerState(now, now, true));
-		path = new ArrayList<>();
-		pathIndex = 0;
-		stallUntilTick = 0L;
+		forget(player.getUUID());
+		AnomalyController controller = CONTROLLERS.get(level);
+		if (controller != null) {
+			long now = level.getGameTime();
+			controller.playerState.put(player.getUUID(), new PlayerState(now, now, true));
+			controller.path = new ArrayList<>();
+			controller.pathIndex = 0;
+			controller.stallUntilTick = 0L;
+		}
 	}
 
-	private static PlayerState refreshPlayerState(ServerPlayer player, long now) {
-		PlayerState previous = PLAYER_STATE.get(player.getUUID());
+	private PlayerState refreshPlayerState(ServerPlayer player, long now) {
+		PlayerState previous = playerState.get(player.getUUID());
 		boolean alive = player.isAlive();
 		// 之前没记录 / 刚死亡 / 刚重生 / 离开太久：都从"现在"重新开始计算重生保护。
 		boolean fresh = previous == null || !alive || !previous.alive() || now - previous.lastSeenTick() > 40L;
 		long spawnAt = fresh ? now : previous.spawnAtTick();
 		PlayerState state = new PlayerState(now, spawnAt, alive);
-		PLAYER_STATE.put(player.getUUID(), state);
+		playerState.put(player.getUUID(), state);
 		return state;
 	}
 
@@ -253,7 +270,7 @@ public final class AnomalyController {
 	}
 
 	/** Enter/leave subtitle: "something concrete is nearby" / "the air feels less oppressive". */
-	private static void updateAmbientMessages(ServerLevel level, AnomalyConfig cfg) {
+	private void updateAmbientMessages(ServerLevel level, AnomalyConfig cfg) {
 		if (!cfg.ambientMessagesEnabled) {
 			return;
 		}
@@ -261,12 +278,12 @@ public final class AnomalyController {
 		double leaveRange = range + Math.max(0.0D, cfg.ambientWarningHysteresis);
 		for (ServerPlayer player : level.players()) {
 			double distance = body.distanceTo(player);
-			boolean wasNear = Boolean.TRUE.equals(NEAR_STATE.get(player.getUUID()));
+			boolean wasNear = Boolean.TRUE.equals(nearState.get(player.getUUID()));
 			if (!wasNear && distance <= range) {
-				NEAR_STATE.put(player.getUUID(), Boolean.TRUE);
+				nearState.put(player.getUUID(), Boolean.TRUE);
 				sendSubtitle(player, "message.scpmod.ambient.near");
 			} else if (wasNear && distance > leaveRange) {
-				NEAR_STATE.put(player.getUUID(), Boolean.FALSE);
+				nearState.put(player.getUUID(), Boolean.FALSE);
 				sendSubtitle(player, "message.scpmod.ambient.far");
 			}
 		}
@@ -279,7 +296,7 @@ public final class AnomalyController {
 		player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
 	}
 
-	private static boolean isObservedByAnyone(ServerLevel level) {
+	private boolean isObservedByAnyone(ServerLevel level) {
 		// SCP-131 眼豆从不「眨眼」：只要它在看着 173，173 就完全无法移动。
 		for (com.scpmod.entity.Scp131Entity bean : level.getEntitiesOfClass(
 				com.scpmod.entity.Scp131Entity.class, body.getBoundingBox().inflate(24.0D))) {
@@ -334,13 +351,13 @@ public final class AnomalyController {
 		return false;
 	}
 
-	private static DamageSource neckSnapSource(ServerLevel level) {
+	private DamageSource neckSnapSource(ServerLevel level) {
 		Holder<DamageType> holder = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ScpMod.NECK_SNAP);
 		return new DamageSource(holder, body);
 	}
 
 	/** 让雕像面向目标玩家。 */
-	private static void faceTarget(ServerPlayer target) {
+	private void faceTarget(ServerPlayer target) {
 		double dx = target.getX() - body.getX();
 		double dz = target.getZ() - body.getZ();
 		float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
@@ -351,7 +368,7 @@ public final class AnomalyController {
 	}
 
 	/** Moves toward the player with collision + simple grid detours (no wall phasing). */
-	private static void moveTowards(ServerLevel level, ServerPlayer target, long now) {
+	private void moveTowards(ServerLevel level, ServerPlayer target, long now) {
 		AnomalyConfig cfg = AnomalyConfig.get();
 		double remaining = Math.max(0.5D, cfg.maxStep);
 		double chunk = 0.5D;
@@ -391,7 +408,7 @@ public final class AnomalyController {
 	}
 
 	/** 尝试跨过一格高的障碍：只做垂直抬升，不改变水平位置（避免穿墙）。 */
-	private static boolean tryStepUp(ServerLevel level, Vec3 from, Vec3 direction) {
+	private boolean tryStepUp(ServerLevel level, Vec3 from, Vec3 direction) {
 		Vec3 ahead = from.add(direction.scale(0.6D));
 		BlockPos aheadPos = BlockPos.containing(ahead);
 		// 前方脚下是实心方块、其上方两格是空气 = 一格高的台阶
@@ -411,7 +428,7 @@ public final class AnomalyController {
 		return true;
 	}
 
-	private static boolean isPathClear(ServerLevel level, Vec3 from, Vec3 to) {
+	private boolean isPathClear(ServerLevel level, Vec3 from, Vec3 to) {
 		BlockPos feet = BlockPos.containing(to);
 		if (!level.getBlockState(feet).isAir() || !level.getBlockState(feet.above()).isAir()) {
 			return false;
@@ -420,13 +437,13 @@ public final class AnomalyController {
 				&& hasClearLine(level, from.add(0.0D, 1.4D, 0.0D), to.add(0.0D, 1.4D, 0.0D));
 	}
 
-	private static boolean hasClearLine(ServerLevel level, Vec3 from, Vec3 to) {
+	private boolean hasClearLine(ServerLevel level, Vec3 from, Vec3 to) {
 		BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body));
 		return hit.getType() == HitResult.Type.MISS;
 	}
 
 	/** Local breadth-first path over walkable block cells; cached for a few ticks. */
-	private static Vec3 nextWaypoint(ServerLevel level, ServerPlayer target, long now) {
+	private Vec3 nextWaypoint(ServerLevel level, ServerPlayer target, long now) {
 		if (path.isEmpty() || pathIndex >= path.size() || now - lastPathTick > 10L) {
 			path = findPath(level, body.blockPosition(), target.blockPosition());
 			pathIndex = 0;

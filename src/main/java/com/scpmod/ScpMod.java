@@ -79,6 +79,9 @@ public class ScpMod implements ModInitializer {
 			com.scpmod.event.AnchorManager.clear();
 			com.scpmod.event.BreachEventManager.stop();
 			com.scpmod.util.PlayerStates.clearAll();
+			com.scpmod.hume.HumeField.clear();
+			com.scpmod.event.Scp3001Handler.clear();
+			com.scpmod.event.AnomalyController.clearRuntime();
 		});
 		// 玩家断线：一次性清理全部受管状态（无需再逐个 forget）
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -89,11 +92,15 @@ public class ScpMod implements ModInitializer {
 		});
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
 			AnomalyController.noteRespawn(newPlayer);
-			// 在 SCP-3001 中死亡后不应继续留在那里——送回主世界
+			// 死亡后休谟回到基准，避免带着致死低休谟反复死亡。
+			com.scpmod.hume.PlayerHume.set(newPlayer, com.scpmod.hume.Hume.BASELINE);
 			if (newPlayer.level().dimension().equals(com.scpmod.dimension.ModDimensions.SCP_3001)) {
 				com.scpmod.event.Scp3001Handler.leave(newPlayer);
 			}
 		});
+		// 玩家加入：旧版存档若滞留在红现实高空，立即移回地面。
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+				com.scpmod.event.Scp3001Handler.onJoin(handler.getPlayer()));
 
 		LOGGER.info("[scpmod] framework initialised: blocks={}, scps={}, tickHandlers={}",
 				ModBlocks.count(), ScpRegistry.size(), com.scpmod.util.TickRegistry.count());

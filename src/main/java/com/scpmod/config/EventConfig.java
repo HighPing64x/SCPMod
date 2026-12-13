@@ -8,7 +8,7 @@ public final class EventConfig extends JsonConfig<EventConfig> {
 	public int breachWarningSeconds = 30;
 	/** 「已重新收容」横幅停留秒数。 */
 	public int containedDisplaySeconds = 5;
-	/** 事件链总开关。 */
+	/** 兼容旧配置保留。收容突破暂时禁用，此开关不生效。 */
 	public boolean eventsEnabled = true;
 
 	private EventConfig() {
@@ -18,12 +18,12 @@ public final class EventConfig extends JsonConfig<EventConfig> {
 		return instance;
 	}
 
-	public static void load() {
-		instance.loadFromDisk();
+	public static boolean load() {
+		return instance.loadFromDisk();
 	}
 
-	public static void save() {
-		instance.saveToDisk();
+	public static boolean save() {
+		return instance.saveToDisk();
 	}
 
 	@Override

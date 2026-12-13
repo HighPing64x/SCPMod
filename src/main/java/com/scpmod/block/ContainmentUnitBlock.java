@@ -1,7 +1,6 @@
 package com.scpmod.block;
 
 import com.scpmod.block.entity.ContainmentUnitBlockEntity;
-import com.scpmod.event.BreachEventManager;
 import com.scpmod.item.ScpDocumentItem;
 
 import com.mojang.serialization.MapCodec;
@@ -15,10 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/**
- * Containment unit: a physical cell that holds exactly one anomaly.
- * Breaking it vents the cell and releases whatever is inside (M1: starts a breach event).
- */
+/** 保留单元查看、档案和取样。破坏时只走原版方块逻辑。 */
 public class ContainmentUnitBlock extends BaseEntityBlock {
 	public static final MapCodec<ContainmentUnitBlock> CODEC = simpleCodec(ContainmentUnitBlock::new);
 
@@ -68,13 +64,5 @@ public class ContainmentUnitBlock extends BaseEntityBlock {
 			}
 		}
 		return InteractionResult.SUCCESS;
-	}
-
-	@Override
-	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ContainmentUnitBlockEntity unit && !unit.isVacant()) {
-			BreachEventManager.start(level, pos, unit.containedScp());
-		}
-		return super.playerWillDestroy(level, pos, state, player);
 	}
 }

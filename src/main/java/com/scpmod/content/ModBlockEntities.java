@@ -2,6 +2,7 @@ package com.scpmod.content;
 
 import com.scpmod.ScpMod;
 import com.scpmod.block.entity.ContainmentUnitBlockEntity;
+import com.scpmod.block.entity.ScrantonAnchorBlockEntity;
 import com.scpmod.block.entity.TerminalBlockEntity;
 
 import net.minecraft.core.Registry;
@@ -17,11 +18,14 @@ public final class ModBlockEntities {
 
 	public static BlockEntityType<ContainmentUnitBlockEntity> CONTAINMENT_UNIT;
 	public static BlockEntityType<TerminalBlockEntity> TERMINAL;
+	public static BlockEntityType<ScrantonAnchorBlockEntity> SCRANTON_ANCHOR;
 
 	public static void register() {
 		CONTAINMENT_UNIT = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ScpMod.id("containment_unit"),
 				new BlockEntityType<>(ContainmentUnitBlockEntity::new, Set.of(ModBlocks.CONTAINMENT_UNIT)));
 		TERMINAL = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ScpMod.id("terminal"),
 				new BlockEntityType<>(TerminalBlockEntity::new, Set.of(ModBlocks.TERMINAL)));
+		SCRANTON_ANCHOR = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ScpMod.id("scranton_anchor"),
+				new BlockEntityType<>(ScrantonAnchorBlockEntity::new, Set.of(ModBlocks.SCRANTON_ANCHOR)));
 	}
 }

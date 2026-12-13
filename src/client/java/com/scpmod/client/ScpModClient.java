@@ -33,7 +33,7 @@ public class ScpModClient implements ClientModInitializer {
 		// 接收休谟同步包
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
 				com.scpmod.hume.HumeSyncPayload.TYPE,
-				(payload, context) -> com.scpmod.hume.PlayerHume.setClientValue(payload.value()));
+				(payload, context) -> com.scpmod.hume.PlayerHume.setClientValues(payload.own(), payload.ambient()));
 		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
 				net.minecraft.resources.Identifier.fromNamespaceAndPath("scpmod", "hume_hud"), new HumeHud());
 		FluidRenderingRegistry.register(ModFluids.SCP_006, ModFluids.SCP_006_FLOWING,

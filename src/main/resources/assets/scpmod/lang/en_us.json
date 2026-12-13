@@ -144,5 +144,12 @@
 	"message.scpmod.lss.no_exit": "The panel only records. The real exit is somewhere out in the dark.",
 	"hud.scpmod.hume.title": "HUME INDEX",
 	"message.scpmod.scp3001.title": "You feel yourself dissolving",
-	"message.scpmod.scp3001.subtitle": "You must quickly find a Class-C wormhole nearby"
+	"message.scpmod.scp3001.subtitle": "You must quickly find a Class-C wormhole nearby",
+	"message.scpmod.containment.disabled": "Containment breaches are disabled: terminals no longer arm or re-contain.",
+	"message.scpmod.scp3001.relocated": "You are pulled back down to the ground.",
+	"message.scpmod.scp3001.no_exit_yet": "The wormholes have not formed yet... try again.",
+	"message.scpmod.hume.repaired": "Health baseline for that player set to %s.",
+	"message.scpmod.hume.repair.invalid": "Invalid value.",
+	"command.scpmod.reload.failed": "Config reload failed; previous values kept (see log).",
+	"command.scpmod.anomaly.none": "No anomaly body in this dimension."
 }

@@ -18,14 +18,13 @@ public final class ScpModStats extends JsonConfig<ScpModStats> {
 		return instance;
 	}
 
-	/** 读取后立即写回（把 sanitize 结果持久化）。 */
-	public static void load() {
-		instance.loadFromDisk();
-		instance.saveToDisk();
+	/** 仅当统计文件不存在时创建它，绝不因读取错误回写默认值。 */
+	public static boolean load() {
+		return instance.loadFromDisk();
 	}
 
-	public static void save() {
-		instance.saveToDisk();
+	public static boolean save() {
+		return instance.saveToDisk();
 	}
 
 	@Override

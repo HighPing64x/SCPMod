@@ -2,9 +2,18 @@ package com.scpmod.config;
 
 import com.scpmod.hume.Hume;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import java.math.BigDecimal;
+
 /** 休谟系统参数（config/scpmod-hume.json）。 */
 public final class HumeConfig extends JsonConfig<HumeConfig> {
 	private static HumeConfig instance = new HumeConfig();
+
+	private static final int CURRENT_VERSION = 1;
+	/** 新建或迁移后保留版本，使显式设置的 3.2 不会被重复迁移。 */
+	public int configVersion = CURRENT_VERSION;
 
 	/** 趋近基础速率。 */
 	public double assimilateRate = 0.012D;
@@ -32,12 +41,12 @@ public final class HumeConfig extends JsonConfig<HumeConfig> {
 		return instance;
 	}
 
-	public static void load() {
-		instance.loadFromDisk();
+	public static boolean load() {
+		return instance.loadFromDisk();
 	}
 
-	public static void save() {
-		instance.saveToDisk();
+	public static boolean save() {
+		return instance.saveToDisk();
 	}
 
 	@Override
@@ -53,6 +62,22 @@ public final class HumeConfig extends JsonConfig<HumeConfig> {
 	@Override
 	protected void replace(HumeConfig loaded) {
 		instance = loaded;
+	}
+
+	/** 仅替换旧版未标版本的数值 3.2，保留自定义值和未知字段。 */
+	@Override
+	protected boolean migrate(JsonObject json) {
+		if (json.has("configVersion") || json.has("version") || json.has("schemaVersion")) {
+			return false;
+		}
+		JsonElement value = json.get("scp3001Hume");
+		if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()
+				|| value.getAsBigDecimal().compareTo(BigDecimal.valueOf(3.2D)) != 0) {
+			return false;
+		}
+		json.addProperty("scp3001Hume", Hume.SCP_3001);
+		json.addProperty("configVersion", CURRENT_VERSION);
+		return true;
 	}
 
 	@Override

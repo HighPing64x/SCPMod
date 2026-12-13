@@ -2,9 +2,6 @@ package com.scpmod.item;
 
 import com.scpmod.ScpMod;
 import com.scpmod.api.Scp005Events;
-import com.scpmod.block.entity.ContainmentUnitBlockEntity;
-import com.scpmod.block.entity.TerminalBlockEntity;
-import com.scpmod.event.BreachEventManager;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * SCP-005 万能钥匙：右键方块尝试开锁。
- * 支持原版门/活板门/栅栏门、末地传送门与下界传送门（需结构完整）、SCPMod 收容单元/终端，
+ * 支持原版门/活板门/栅栏门、末地传送门与下界传送门（需结构完整），
  * 以及通过标签/事件接入的其他模组锁。
  */
 public class Scp005Item extends Item {
@@ -60,6 +57,13 @@ public class Scp005Item extends Item {
 		}
 		BlockPos pos = context.getClickedPos();
 		BlockState state = serverLevel.getBlockState(pos);
+
+		// 收容交互停用，不能调用其他开锁回调或改变旧存档的封存状态。
+		if (state.getBlock() instanceof com.scpmod.block.TerminalBlock
+				|| state.getBlock() instanceof com.scpmod.block.ContainmentUnitBlock) {
+			player.sendSystemMessage(Component.translatable("message.scpmod.containment.disabled"));
+			return InteractionResult.SUCCESS;
+		}
 
 		// 其他模组的锁：优先交给事件处理。
 		if (Scp005Events.TRY_UNLOCK.invoker().onTryUnlock(player, serverLevel, pos)) {
@@ -109,34 +113,6 @@ public class Scp005Item extends Item {
 				case INVALID -> player.sendSystemMessage(
 						Component.translatable("message.scpmod.scp005.nether_portal_incomplete"));
 			}
-			return InteractionResult.SUCCESS;
-		}
-
-		// SCPMod 收容单元：解除密封（若里面有异常会直接引发收容失效）。
-		if (serverLevel.getBlockEntity(pos) instanceof ContainmentUnitBlockEntity unit) {
-			if (!unit.isSealed()) {
-				player.sendSystemMessage(Component.translatable("message.scpmod.scp005.already_unlocked"));
-				return InteractionResult.SUCCESS;
-			}
-			unit.setSealed(false);
-			player.sendSystemMessage(Component.translatable("message.scpmod.scp005.unit_unlocked"));
-			if (!unit.isVacant()) {
-				BreachEventManager.start(serverLevel, pos, unit.containedScp());
-				player.sendSystemMessage(Component.translatable("message.scpmod.scp005.unit_breached"));
-			}
-			finish(serverLevel, player, stack, pos);
-			return InteractionResult.SUCCESS;
-		}
-
-		// SCPMod 终端：解除武装状态。
-		if (serverLevel.getBlockEntity(pos) instanceof TerminalBlockEntity terminal) {
-			if (!terminal.isArmed()) {
-				player.sendSystemMessage(Component.translatable("message.scpmod.scp005.already_unlocked"));
-				return InteractionResult.SUCCESS;
-			}
-			terminal.toggleArmed();
-			player.sendSystemMessage(Component.translatable("message.scpmod.scp005.terminal_unlocked"));
-			finish(serverLevel, player, stack, pos);
 			return InteractionResult.SUCCESS;
 		}
 
