@@ -142,19 +142,23 @@ public final class StructureDiagnostics {
 		var blockRegistry = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
 		var itemRegistry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
 		var betRegistry = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE;
-		boolean registered = blockRegistry.getValue(ScpMod.id("hume_detector")) != null
-				&& itemRegistry.getValue(ScpMod.id("beryllium_bronze")) != null
-				&& itemRegistry.getValue(ScpMod.id("hume_detector")) != null
-				&& betRegistry.getValue(ScpMod.id("hume_detector")) != null;
+		// 用 containsKey 而不是 getValue(...) != null：找不到 ID 时 getValue 会返回默认值（AIR），不会返回 null。
+		boolean registered = blockRegistry.containsKey(ScpMod.id("hume_detector"))
+				&& itemRegistry.containsKey(ScpMod.id("beryllium_bronze"))
+				&& itemRegistry.containsKey(ScpMod.id("hume_detector"))
+				&& itemRegistry.containsKey(ScpMod.id("kant_counter"))
+				&& betRegistry.containsKey(ScpMod.id("hume_detector"));
 		ScpMod.LOGGER.info("[scpmod][selftest] humeContentRegistered={}", registered);
 		if (!registered) failed.add("humeContentRegistered");
 
-		// 14) 配方已加载：铍青铜（4 铜锭 + 4 绿宝石 无序）与现实锚
+		// 14) 配方已加载：铍青铜（4 铜锭 + 4 绿宝石 无序）、现实锚与康德计数器
 		total++;
 		boolean recipes = server.getRecipeManager().byKey(
 						net.minecraft.resources.ResourceKey.create(Registries.RECIPE, ScpMod.id("beryllium_bronze"))).isPresent()
 				&& server.getRecipeManager().byKey(
-						net.minecraft.resources.ResourceKey.create(Registries.RECIPE, ScpMod.id("scranton_anchor"))).isPresent();
+						net.minecraft.resources.ResourceKey.create(Registries.RECIPE, ScpMod.id("scranton_anchor"))).isPresent()
+				&& server.getRecipeManager().byKey(
+						net.minecraft.resources.ResourceKey.create(Registries.RECIPE, ScpMod.id("kant_counter"))).isPresent();
 		ScpMod.LOGGER.info("[scpmod][selftest] humeRecipes={}", recipes);
 		if (!recipes) failed.add("humeRecipes");
 
@@ -206,6 +210,61 @@ public final class StructureDiagnostics {
 				&& com.scpmod.event.Scp3001Handler.canLeaveSafely(100.0D);
 		ScpMod.LOGGER.info("[scpmod][selftest] scp3001LeaveRule={}", leaveRule);
 		if (!leaveRule) failed.add("scp3001LeaveRule");
+
+		// 20) 配方解锁进度（advancement，限制合成规则下仍可解锁）与战利品表（现实锚/探测器挖掉会掉落）
+		total++;
+		boolean unlocks = server.getAdvancements().get(ScpMod.id("recipes/beryllium_bronze")) != null
+				&& server.getAdvancements().get(ScpMod.id("recipes/scranton_anchor")) != null
+				&& server.getAdvancements().get(ScpMod.id("recipes/kant_counter")) != null;
+		boolean loot = server.reloadableRegistries().getLootTable(
+						net.minecraft.resources.ResourceKey.create(Registries.LOOT_TABLE, ScpMod.id("blocks/scranton_anchor")))
+						!= net.minecraft.world.level.storage.loot.LootTable.EMPTY
+				&& server.reloadableRegistries().getLootTable(
+						net.minecraft.resources.ResourceKey.create(Registries.LOOT_TABLE, ScpMod.id("blocks/hume_detector")))
+						!= net.minecraft.world.level.storage.loot.LootTable.EMPTY;
+		boolean contentOk = unlocks && loot;
+		ScpMod.LOGGER.info("[scpmod][selftest] recipeUnlocksAndLoot={} unlocks={} loot={}", contentOk, unlocks, loot);
+		if (!contentOk) failed.add("recipeUnlocksAndLoot");
+
+		// 21) 调试覆盖精确性（/scp hume ambient 1000 → 精确 1000、红石 15）、虫洞恢复目标与离开阈值联动、
+		//     自动维护只清理旧版自然方块（不删现实锚/探测器/虫洞/LSS 面板/收容单元/黑曜石）。
+		total++;
+		boolean overrideExact;
+		HumeField.override(overworld.dimension(), 1000.0D);
+		try {
+			double overridden = HumeField.sample(overworld, new BlockPos(-30, 250, -30)).ambient();
+			overrideExact = Math.abs(overridden - 1000.0D) < 1.0E-9D
+					&& com.scpmod.hume.HumeSignal.toSignal(overridden) == 15;
+		} finally {
+			HumeField.override(overworld.dimension(), null);
+		}
+		boolean recoveryLinked = true;
+		for (double ratio : new double[] {2.0D, 3.0D, 4.0D, 5.0D, 40.0D, 1000.0D}) {
+			double recovery = HumeField.wormholeRecoveryHume(ratio);
+			if (recovery < 30.0D - 1.0E-9D || recovery <= 100.0D / ratio) {
+				recoveryLinked = false;
+			}
+		}
+		boolean upkeepSafe = com.scpmod.event.Scp3001Handler.isLegacyTerrain(
+						net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState())
+				&& com.scpmod.event.Scp3001Handler.isLegacyTerrain(
+						net.minecraft.world.level.block.Blocks.STONE.defaultBlockState())
+				&& !com.scpmod.event.Scp3001Handler.isLegacyTerrain(
+						com.scpmod.content.ModBlocks.SCRANTON_ANCHOR.defaultBlockState())
+				&& !com.scpmod.event.Scp3001Handler.isLegacyTerrain(
+						com.scpmod.content.ModBlocks.HUME_DETECTOR.defaultBlockState())
+				&& !com.scpmod.event.Scp3001Handler.isLegacyTerrain(
+						com.scpmod.content.ModBlocks.WORMHOLE.defaultBlockState())
+				&& !com.scpmod.event.Scp3001Handler.isLegacyTerrain(
+						com.scpmod.content.ModBlocks.LSS_PANEL.defaultBlockState())
+				&& !com.scpmod.event.Scp3001Handler.isLegacyTerrain(
+						com.scpmod.content.ModBlocks.CONTAINMENT_UNIT.defaultBlockState())
+				&& !com.scpmod.event.Scp3001Handler.isLegacyTerrain(
+						net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState());
+		boolean extraRules = overrideExact && recoveryLinked && upkeepSafe;
+		ScpMod.LOGGER.info("[scpmod][selftest] humeExtraRules={} overrideExact={} recoveryLinked={} upkeepSafe={}",
+				extraRules, overrideExact, recoveryLinked, upkeepSafe);
+		if (!extraRules) failed.add("humeExtraRules");
 
 		boolean pass = failed.isEmpty();
 		ScpMod.LOGGER.info("[scpmod][selftest] checked={} failed={} list={}", total, failed.size(), failed);

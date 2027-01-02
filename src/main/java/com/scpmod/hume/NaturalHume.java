@@ -89,7 +89,9 @@ public final class NaturalHume {
 		double spike = valueNoise(seed * 13L + 5L, x / 140.0D + 37.0D, z / 140.0D - 11.0D);
 		if (spike > SPIKE_THRESHOLD) {
 			double strength = (spike - SPIKE_THRESHOLD) / (1.0D - SPIKE_THRESHOLD); // 0..1 平滑
-			double direction = n >= 0.0D ? 1.0D : -1.0D;
+			// 尖峰方向必须随 n 连续变化：原先 n>=0?1:-1 在 n 穿过 0 时会瞬间翻转，
+			// 造成相邻一格底噪突变（实测约 26%）。改用 tanh(n/0.08) 平滑过零。
+			double direction = Math.tanh(n / 0.08D);
 			factor += direction * SPIKE_AMPLITUDE * strength * strength;
 		}
 		return clamp(factor, 0.55D, 1.45D);
@@ -139,7 +141,7 @@ public final class NaturalHume {
 		return Math.max(min, Math.min(max, value));
 	}
 
-	/** 隔离自检：确定性、有界、平滑（相邻格差异小）、群系表合理。 */
+	/** 隔离自检：确定性、有界、平滑（大范围相邻格差异都小，含尖峰过零点）、群系表合理。 */
 	public static boolean selfTest() {
 		boolean bounded = true;
 		for (int i = 0; i < 4096; i++) {
@@ -152,11 +154,27 @@ public final class NaturalHume {
 		boolean deterministic = factor(998877L, 123, -456) == factor(998877L, 123, -456);
 		boolean smooth = Math.abs(factor(4242L, 10, 20) - factor(4242L, 11, 20)) < 0.05D
 				&& Math.abs(factor(4242L, 1000, 1000) - factor(4242L, 1001, 1000)) < 0.05D;
+		// 跨零点/跨尖峰阈值的回归测试：扫描大范围相邻格，任何一步都不应超过 2%。
+		double maxStep = 0.0D;
+		for (long seed : new long[] {12345L, 4242L, 998877L, -77L}) {
+			for (int z = -400; z <= 400; z += 37) {
+				double previous = factor(seed, -400, z);
+				for (int x = -399; x <= 400; x++) {
+					double current = factor(seed, x, z);
+					maxStep = Math.max(maxStep, Math.abs(current - previous));
+					previous = current;
+				}
+				for (int x = -400; x <= 400; x += 20) {
+					maxStep = Math.max(maxStep, Math.abs(factor(seed, x, z) - factor(seed, x, z + 1)));
+				}
+			}
+		}
+		boolean continuous = maxStep < 0.02D;
 		boolean biomes = biomeFactor("mushroom_fields") < 0.9D
 				&& biomeFactor("deep_dark") < 0.9D
 				&& biomeFactor("plains") > 0.98D && biomeFactor("plains") < 1.05D
 				&& biomeFactor("ocean") < 1.0D
 				&& biomeFactor("unknown_biome") == 1.0D;
-		return bounded && deterministic && smooth && biomes;
+		return bounded && deterministic && smooth && continuous && biomes;
 	}
 }

@@ -28,6 +28,10 @@ public final class Scp3001Ticker implements TickedHandler {
 			INSIDE_TICKS.remove(player.getUUID());
 			return;
 		}
+		if (player.level() instanceof net.minecraft.server.level.ServerLevel level) {
+			// 服务器重启后运行时虫洞索引为空：每次 tick 检查时恢复（不依赖高度异常触发）。
+			Scp3001Handler.ensurePrepared(level);
+		}
 		Scp3001Handler.relocateIfStranded(player);
 		// 自动修补脚下的隐形地面并清理旧存档遗留方块（每 20 tick 一次）。
 		Scp3001Handler.upkeepAround(player);

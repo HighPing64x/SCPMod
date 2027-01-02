@@ -64,9 +64,10 @@ public final class HumeField {
 
 	/** 服务端权威采样。客户端无法可靠判断虫洞与锚，请使用同步值。 */
 	public static Sample sample(ServerLevel level, BlockPos pos) {
+		boolean overridden = OVERRIDE.containsKey(level.dimension());
 		double base = get(level);
 		// 末地：主岛 1000 格内为 END，1000~3000 格线性衰减到 END_VOID。
-		if (level.dimension().equals(Level.END) && !OVERRIDE.containsKey(level.dimension())) {
+		if (level.dimension().equals(Level.END) && !overridden) {
 			double dist = Math.sqrt((double) pos.getX() * pos.getX() + (double) pos.getZ() * pos.getZ());
 			if (dist > END_MAIN_RADIUS) {
 				double t = Math.min(1.0D, (dist - END_MAIN_RADIUS) / END_FALLOFF);
@@ -74,8 +75,9 @@ public final class HumeField {
 			}
 		}
 
-		// 自然底噪（群系 + 平滑随机波动）。
-		double natural = NaturalHume.apply(level, pos, base);
+		// 自然底噪（群系 + 平滑随机波动）。调试用维度覆盖（/scp hume ambient）是精确值，
+		// 不再乘自然底噪，保证 1000 就是 1000、红石输出就是 15。
+		double natural = overridden ? base : NaturalHume.apply(level, pos, base);
 		base = natural;
 
 		// 管理员自定义区域优先覆盖自然值；区域外才用自然值。
@@ -88,8 +90,9 @@ public final class HumeField {
 
 		boolean wormhole = Scp3001Handler.nearWormhole(level, pos);
 		if (wormhole) {
-			// 虫洞附近现实更「浓稠」，便于用计数器定位，同时作为安全区。
-			base = Math.max(base, 30.0D);
+			// 虫洞附近现实更「浓稠」，便于用计数器定位，同时作为安全区与恢复点。
+			// 恢复目标至少 30，且必须高于离开阈值（100 / collapseRatio），否则合法配置下玩家会被困住。
+			base = Math.max(base, wormholeRecoveryHume());
 		}
 
 		double strength = AnchorManager.strengthAt(level, pos);
@@ -106,6 +109,20 @@ public final class HumeField {
 			return sample(serverLevel, pos).ambient();
 		}
 		return get(level);
+	}
+
+	/**
+	 * 虫洞附近的环境休谟目标：默认 30；当 collapseRatio 较小（< 5）时自动抬高到
+	 * 1.5 × 离开所需阈值（100 / collapseRatio），保证玩家在虫洞附近一定能恢复到可离开的程度。
+	 */
+	public static double wormholeRecoveryHume() {
+		return wormholeRecoveryHume(HumeConfig.get().collapseRatio);
+	}
+
+	/** 纯计算版本（供自检与文档）：max(30, 150 / collapseRatio)。 */
+	public static double wormholeRecoveryHume(double collapseRatio) {
+		double ratio = Double.isFinite(collapseRatio) && collapseRatio > 0.0D ? collapseRatio : 40.0D;
+		return Math.max(30.0D, 150.0D / ratio);
 	}
 
 	/**

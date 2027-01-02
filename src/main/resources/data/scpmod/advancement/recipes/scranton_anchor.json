@@ -1,0 +1,43 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"has_beryllium_bronze": {
+			"conditions": {
+				"items": [
+					{
+						"items": "scpmod:beryllium_bronze"
+					}
+				]
+			},
+			"trigger": "minecraft:inventory_changed"
+		},
+		"has_redstone_block": {
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:redstone_block"
+					}
+				]
+			},
+			"trigger": "minecraft:inventory_changed"
+		},
+		"has_the_recipe": {
+			"conditions": {
+				"recipe": "scpmod:scranton_anchor"
+			},
+			"trigger": "minecraft:recipe_unlocked"
+		}
+	},
+	"requirements": [
+		[
+			"has_the_recipe",
+			"has_beryllium_bronze",
+			"has_redstone_block"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"scpmod:scranton_anchor"
+		]
+	}
+}

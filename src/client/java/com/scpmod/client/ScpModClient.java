@@ -63,7 +63,11 @@ public class ScpModClient implements ClientModInitializer {
 					}
 				}));
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
-				(handler, client) -> HumeFogTint.reset());
+				(handler, client) -> {
+					// 切换世界/服务器时同时清掉雾色动画与客户端缓存的休谟读数。
+					HumeFogTint.reset();
+					com.scpmod.hume.PlayerHume.resetClientValues();
+				});
 		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
 				net.minecraft.resources.Identifier.fromNamespaceAndPath("scpmod", "hume_hud"), new HumeHud());
 		FluidRenderingRegistry.register(ModFluids.SCP_006, ModFluids.SCP_006_FLOWING,

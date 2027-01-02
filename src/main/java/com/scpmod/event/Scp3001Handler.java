@@ -50,8 +50,9 @@ public final class Scp3001Handler {
 			com.scpmod.util.PlayerStates.create();
 	/** 每个世界已摆放的虫洞位置（运行时索引，停服清理）。 */
 	private static final Map<ResourceKey<Level>, List<BlockPos>> WORMHOLES = new HashMap<>();
-	/** 上次提示「自身休谟过低」的时间（毫秒），避免刷屏。 */
-	private static final Map<UUID, Long> LOW_HUME_HINTS = new HashMap<>();
+	/** 上次提示「自身休谟过低」的时间（毫秒），避免刷屏；走统一玩家状态表，断线自动清理。 */
+	private static final com.scpmod.util.PlayerStateStore<Long> LOW_HUME_HINTS =
+			com.scpmod.util.PlayerStates.create();
 
 	private Scp3001Handler() {
 	}
@@ -133,14 +134,33 @@ public final class Scp3001Handler {
 		}
 	}
 
-	/** 确保某个世界已经布置好可行走地面与虫洞。 */
+	/** 确保某个世界已经布置好可行走地面、LSS 控制面板与虫洞。 */
 	public static boolean prepare(ServerLevel level) {
 		ensureGround(level, new BlockPos(0, WALK_Y, 0));
+		return ensurePrepared(level);
+	}
+
+	/**
+	 * 恢复虫洞运行时索引与 LSS 控制面板（不依赖玩家高度异常）。
+	 *
+	 * <p>服务器重启后内存里的虫洞索引会被清空，但虫洞方块仍在存档里；
+	 * 玩家加入该维度或每次 tick 检查时调用这里，按世界种子确定性恢复同一组虫洞位置。
+	 */
+	public static boolean ensurePrepared(ServerLevel level) {
+		restoreLssPanel(level);
 		List<BlockPos> list = WORMHOLES.get(level.dimension());
 		if (list != null && list.size() >= WORMHOLE_COUNT && allPresent(level, list)) {
 			return true;
 		}
 		return placeWormholes(level);
+	}
+
+	/** 原点旁的 LSS 控制面板只在缺失时补放，不覆盖其他设备/管理员方块。 */
+	private static void restoreLssPanel(ServerLevel level) {
+		BlockPos panel = new BlockPos(1, WALK_Y, 0);
+		if (level.getBlockState(panel).isAir()) {
+			level.setBlockAndUpdate(panel, com.scpmod.content.ModBlocks.LSS_PANEL.defaultBlockState());
+		}
 	}
 
 	private static boolean allPresent(ServerLevel level, List<BlockPos> list) {
@@ -152,7 +172,7 @@ public final class Scp3001Handler {
 		return true;
 	}
 
-	/** 只补上缺失的地面，不清空玩家已有方块。 */
+	/** 只补上缺失的地面，并只清理旧版本遗留的自然方块；设备与管理员放置的方块不动。 */
 	private static void ensureGround(ServerLevel level, BlockPos center) {
 		level.getChunk(center);
 		for (int dx = -2; dx <= 2; dx++) {
@@ -162,13 +182,29 @@ public final class Scp3001Handler {
 					level.setBlockAndUpdate(ground, Blocks.BARRIER.defaultBlockState());
 				}
 				for (int dy = 0; dy <= 2; dy++) {
-					BlockPos air = new BlockPos(center.getX() + dx, WALK_Y + dy, center.getZ() + dz);
-					if (!level.getBlockState(air).isAir()) {
-						level.setBlockAndUpdate(air, Blocks.AIR.defaultBlockState());
+					BlockPos above = new BlockPos(center.getX() + dx, WALK_Y + dy, center.getZ() + dz);
+					if (isLegacyTerrain(level.getBlockState(above))) {
+						level.setBlockAndUpdate(above, Blocks.AIR.defaultBlockState());
 					}
 				}
 			}
 		}
+	}
+
+	/**
+	 * 是否属于旧版本/早期测试可能残留的常见自然方块（且不带方块实体）。
+	 *
+	 * <p>自动维护**只**清理这些方块：现实锚、休谟探测器、收容单元、LSS 面板、虫洞、
+	 * 其他模组的方块实体以及管理员用 /setblock 放置的任何设备都不会被删除。
+	 */
+	public static boolean isLegacyTerrain(net.minecraft.world.level.block.state.BlockState state) {
+		if (state.isAir() || state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock) {
+			return false;
+		}
+		return state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.GRASS_BLOCK)
+				|| state.is(Blocks.STONE) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.DEEPSLATE)
+				|| state.is(Blocks.TUFF) || state.is(Blocks.GRANITE) || state.is(Blocks.DIORITE)
+				|| state.is(Blocks.ANDESITE) || state.is(Blocks.GRAVEL) || state.is(Blocks.SAND);
 	}
 
 	private static boolean placeWormholes(ServerLevel level) {
@@ -220,11 +256,11 @@ public final class Scp3001Handler {
 	}
 
 	/**
-	 * 维护玩家周围的隐形地面，并清理不属于红现实的遗留方块（旧版本/误放的泥土、石头等）。
+	 * 维护玩家周围的隐形地面，并清理旧版本遗留的自然方块（泥土、石头等）。
 	 *
 	 * <p>每 20 tick 对 SCP-3001 内的每名玩家执行一次：Y=0 处为空气时补上屏障；
-	 * Y=1..9 处除虫洞与 LSS 控制面板外的一切非空气方块清为空气。这样即使旧存档的
-	 * 区块里缺地面或有遗留方块，也会在玩家靠近时自动修复。
+	 * Y=1..9 处只清理 {@link #isLegacyTerrain} 认定的方块。现实锚、探测器、收容单元、
+	 * 其他模组方块与管理员调试设备全部保留。
 	 */
 	public static void upkeepAround(ServerPlayer player) {
 		if (!(player.level() instanceof ServerLevel level)) {
@@ -239,15 +275,9 @@ public final class Scp3001Handler {
 				}
 				for (int dy = 0; dy <= UPKEEP_HEIGHT; dy++) {
 					BlockPos pos = new BlockPos(center.getX() + dx, WALK_Y + dy, center.getZ() + dz);
-					var state = level.getBlockState(pos);
-					if (state.isAir()) {
-						continue;
+					if (isLegacyTerrain(level.getBlockState(pos))) {
+						level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 					}
-					if (state.is(com.scpmod.content.ModBlocks.WORMHOLE)
-							|| state.is(com.scpmod.content.ModBlocks.LSS_PANEL)) {
-						continue;
-					}
-					level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 				}
 			}
 		}
@@ -334,8 +364,10 @@ public final class Scp3001Handler {
 		if (overworld == null) {
 			return false;
 		}
-		// 自身休谟太低、回到现实会立刻崩断：不传送，提示先在虫洞附近把休谟升回来。
-		if (!canLeaveSafely(PlayerHume.get(player))) {
+		// 创造/旁观不会因休谟死亡，直接放行；生存/冒险玩家自身休谟太低、回到现实会立刻崩断：
+		// 不传送，提示先在虫洞附近把休谟升回来。
+		boolean immune = player.isCreative() || player.isSpectator();
+		if (!immune && !canLeaveSafely(PlayerHume.get(player))) {
 			long now = System.currentTimeMillis();
 			Long last = LOW_HUME_HINTS.get(player.getUUID());
 			if (last == null || now - last >= 1500L) {
@@ -373,8 +405,12 @@ public final class Scp3001Handler {
 		return true;
 	}
 
-	/** 玩家加入时调用。 */
+	/** 玩家加入时调用：若身处红现实，先恢复虫洞索引与 LSS 面板（不依赖高度异常）。 */
 	public static void onJoin(ServerPlayer player) {
+		if (player.level().dimension().equals(ModDimensions.SCP_3001)
+				&& player.level() instanceof ServerLevel level) {
+			ensurePrepared(level);
+		}
 		relocateIfStranded(player);
 	}
 
@@ -402,6 +438,20 @@ public final class Scp3001Handler {
 			}
 		}
 		// 原点地面必须是实心的，玩家才不会掉出世界。
-		return !red.getBlockState(new BlockPos(0, GROUND_Y, 0)).isAir();
+		if (red.getBlockState(new BlockPos(0, GROUND_Y, 0)).isAir()) {
+			return false;
+		}
+		// LSS 控制面板必须存在（prepare 会在缺失时补放，清理设备不得删掉它）。
+		if (!red.getBlockState(new BlockPos(1, WALK_Y, 0)).is(com.scpmod.content.ModBlocks.LSS_PANEL)) {
+			return false;
+		}
+		// 模拟服务器重启：运行时索引被清空后，ensurePrepared 应恢复出同一组虫洞位置。
+		List<BlockPos> before = List.copyOf(list);
+		WORMHOLES.remove(red.dimension());
+		if (!ensurePrepared(red)) {
+			return false;
+		}
+		List<BlockPos> after = WORMHOLES.get(red.dimension());
+		return after != null && after.equals(before);
 	}
 }

@@ -73,6 +73,13 @@ public final class PlayerHume {
 		return clientReference;
 	}
 
+	/** 断开服务器/切换世界时清空客户端缓存，避免把上一个世界的读数带到新世界（HUD 与雾色）。 */
+	public static void resetClientValues() {
+		clientOwn = Hume.BASELINE;
+		clientAmbient = Hume.BASELINE;
+		clientReference = Hume.BASELINE;
+	}
+
 	public static void forgetSync(java.util.UUID uuid) {
 		LAST_SYNCED.remove(uuid);
 	}

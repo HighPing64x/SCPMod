@@ -78,16 +78,32 @@ public class HumeDetectorBlockEntity extends BlockEntity {
 	private void sample(ServerLevel level) {
 		ticksSinceSample = 0;
 		double ambient = HumeField.sample(level, worldPosition).ambient();
-		int newSignal = HumeSignal.toSignal(ambient);
-		boolean signalChanged = newSignal != signal;
 		lastAmbient = ambient;
-		signal = newSignal;
 		pushHistory(ambient);
 		setChanged();
-		if (signalChanged) {
-			BlockState state = getBlockState();
-			level.updateNeighborsAt(worldPosition, state.getBlock());
-			level.updateNeighbourForOutputSignal(worldPosition, state.getBlock());
+		applySignal(level, HumeSignal.toSignal(ambient));
+	}
+
+	/**
+	 * 更新实际红石输出。信号变化时做完整通知：
+	 * 1) 本方块周围（弱充能/比较器读数）；
+	 * 2) 相邻方块的周围——强充能经过一层实心方块（探测器 → 石头 → 红石灯）时，
+	 *    灯/红石粉需要再收到一次邻居更新，否则可能不亮或一直亮着。
+	 */
+	private void applySignal(ServerLevel level, int newSignal) {
+		if (newSignal == signal) {
+			return;
+		}
+		signal = newSignal;
+		setChanged();
+		BlockState state = getBlockState();
+		var block = state.getBlock();
+		level.updateNeighborsAt(worldPosition, block);
+		level.updateNeighbourForOutputSignal(worldPosition, block);
+		for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
+			BlockPos neighbor = worldPosition.relative(direction);
+			level.updateNeighborsAt(neighbor, block);
+			level.updateNeighbourForOutputSignal(neighbor, block);
 		}
 	}
 
@@ -100,10 +116,18 @@ public class HumeDetectorBlockEntity extends BlockEntity {
 		history[HISTORY_SIZE - 1] = value;
 	}
 
-	/** 生成面板/刷新用的数据包（实时采样当前环境值，历史取已记录的部分）。 */
+	/**
+	 * 生成面板/刷新用的数据包：实时采样当前环境值，并把新信号立即应用到实际红石输出。
+	 * 这样面板上显示的信号与方块真实输出始终一致（不再出现面板已更新、红石还差最多 1 秒的情况）。
+	 */
 	public DetectorPanelPayload buildPayload(ServerLevel level, boolean open) {
 		double ambient = HumeField.sample(level, worldPosition).ambient();
-		return new DetectorPanelPayload(worldPosition, ambient, HumeSignal.toSignal(ambient), historySnapshot(), open);
+		if (Math.abs(ambient - lastAmbient) > 1.0E-9D) {
+			lastAmbient = ambient;
+			setChanged();
+		}
+		applySignal(level, HumeSignal.toSignal(ambient));
+		return new DetectorPanelPayload(worldPosition, ambient, signal, historySnapshot(), open);
 	}
 
 	@Override

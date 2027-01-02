@@ -49,7 +49,14 @@ public final class ServerNetworking {
 					active ? "message.scpmod.anchor.on" : "message.scpmod.anchor.off"));
 			level.playSound(null, pos, active ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE,
 					SoundSource.BLOCKS, 1.0F, 1.0F);
-			ServerPlayNetworking.send(player, anchor.buildPanelPayload(player, false));
+			// 广播给所有在线玩家：开着同一面板的其他人会立刻看到最新状态
+			// （客户端只更新同位置已打开的面板，open=false 不会给没打开的人弹窗）。
+			var server = level.getServer();
+			if (server != null) {
+				for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+					ServerPlayNetworking.send(viewer, anchor.buildPanelPayload(viewer, false));
+				}
+			}
 		});
 
 		ServerPlayNetworking.registerGlobalReceiver(DetectorRequestPayload.TYPE, (payload, context) -> {
