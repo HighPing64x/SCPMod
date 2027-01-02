@@ -26,6 +26,8 @@ public final class ModItems {
 	public static final Item TERMINAL = registerBlockItem("terminal", ModBlocks.TERMINAL);
 	public static final Item LSS_PANEL = registerBlockItem("lss_panel", ModBlocks.LSS_PANEL);
 	public static final Item SCRANTON_ANCHOR = registerBlockItem("scranton_anchor", ModBlocks.SCRANTON_ANCHOR);
+	public static final Item HUME_DETECTOR = registerBlockItem("hume_detector", ModBlocks.HUME_DETECTOR);
+	public static final Item BERYLLIUM_BRONZE = registerItem("beryllium_bronze", Item::new);
 	public static final Item BROKEN_ENTRY = registerBlockItem("broken_entry", ModBlocks.BROKEN_ENTRY);
 	public static final Item LSS_DEVICE = registerBlockItem("lss_device", ModBlocks.LSS_DEVICE);
 	public static final Item WORMHOLE = registerBlockItem("wormhole", ModBlocks.WORMHOLE);

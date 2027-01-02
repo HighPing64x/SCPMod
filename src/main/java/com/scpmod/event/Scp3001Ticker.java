@@ -29,6 +29,12 @@ public final class Scp3001Ticker implements TickedHandler {
 			return;
 		}
 		Scp3001Handler.relocateIfStranded(player);
+		// 自动修补脚下的隐形地面并清理旧存档遗留方块（每 20 tick 一次）。
+		Scp3001Handler.upkeepAround(player);
+		// 贴着/悬停在虫洞上方时自动尝试离开（不依赖实体碰撞盒触发；创造模式飞行也适用）。
+		if (!player.isSpectator() && Scp3001Handler.isAtWormhole(player) && Scp3001Handler.leave(player)) {
+			return;
+		}
 		if (!player.isAlive() || player.isSpectator() || player.isCreative()) {
 			return;
 		}
@@ -37,5 +43,6 @@ public final class Scp3001Ticker implements TickedHandler {
 		INSIDE_TICKS.put(player.getUUID(), inside);
 		Scp3001Handler.ambientTick(player, inside);
 		Scp3001Handler.lowHumeEffect(player);
+		Scp3001Handler.lowHumeLeaveHint(player);
 	}
 }

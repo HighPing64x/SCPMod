@@ -119,10 +119,154 @@ public final class StructureDiagnostics {
 		ScpMod.LOGGER.info("[scpmod][selftest] containmentDisabled={}", containmentDisabled);
 		if (!containmentDisabled) failed.add("containmentDisabled");
 
+		// 10) 休谟 → 红石信号映射：0~1000 → 0~15，超过 1000 固定 15
+		total++;
+		boolean signal = com.scpmod.hume.HumeSignal.selfTest();
+		ScpMod.LOGGER.info("[scpmod][selftest] humeSignal={}", signal);
+		if (!signal) failed.add("humeSignal");
+
+		// 11) 自然底噪：确定性、有界、平滑、群系差异表
+		total++;
+		boolean natural = com.scpmod.hume.NaturalHume.selfTest();
+		ScpMod.LOGGER.info("[scpmod][selftest] naturalHume={}", natural);
+		if (!natural) failed.add("naturalHume");
+
+		// 12) 异常区域：目标值/渐变/边界/重叠拦截与存档编解码往返（纯计算，不写真实存档）
+		total++;
+		boolean regions = com.scpmod.hume.HumeRegions.selfTest();
+		ScpMod.LOGGER.info("[scpmod][selftest] humeRegions={}", regions);
+		if (!regions) failed.add("humeRegions");
+
+		// 13) 新方块 / 物品 / 方块实体已注册
+		total++;
+		var blockRegistry = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+		var itemRegistry = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+		var betRegistry = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE;
+		boolean registered = blockRegistry.getValue(ScpMod.id("hume_detector")) != null
+				&& itemRegistry.getValue(ScpMod.id("beryllium_bronze")) != null
+				&& itemRegistry.getValue(ScpMod.id("hume_detector")) != null
+				&& betRegistry.getValue(ScpMod.id("hume_detector")) != null;
+		ScpMod.LOGGER.info("[scpmod][selftest] humeContentRegistered={}", registered);
+		if (!registered) failed.add("humeContentRegistered");
+
+		// 14) 配方已加载：铍青铜（4 铜锭 + 4 绿宝石 无序）与现实锚
+		total++;
+		boolean recipes = server.getRecipeManager().byKey(
+						net.minecraft.resources.ResourceKey.create(Registries.RECIPE, ScpMod.id("beryllium_bronze"))).isPresent()
+				&& server.getRecipeManager().byKey(
+						net.minecraft.resources.ResourceKey.create(Registries.RECIPE, ScpMod.id("scranton_anchor"))).isPresent();
+		ScpMod.LOGGER.info("[scpmod][selftest] humeRecipes={}", recipes);
+		if (!recipes) failed.add("humeRecipes");
+
+		// 15) 固定式探测器：真实放置 → 采样 → 红石/比较器输出 → 历史记录 → 清理
+		total++;
+		boolean detector = detectorSelfTest(overworld);
+		ScpMod.LOGGER.info("[scpmod][selftest] humeDetector={}", detector);
+		if (!detector) failed.add("humeDetector");
+
+		// 16) 管理员区域：真实写入存档存储 → 覆盖采样 → 禁止重叠 → 清理
+		total++;
+		boolean regionField = regionFieldSelfTest(overworld);
+		ScpMod.LOGGER.info("[scpmod][selftest] humeRegionField={}", regionField);
+		if (!regionField) failed.add("humeRegionField");
+
+		// 17) 雾色参考基准与偏离规则：主世界 100 / 下界 75 / 末地支岛 50 / 红现实固定 100
+		total++;
+		ServerLevel nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+		ServerLevel end = server.getLevel(net.minecraft.world.level.Level.END);
+		boolean fogRule = com.scpmod.hume.HumeFogRule.selfTest()
+				&& Math.abs(HumeField.fogReference(overworld) - Hume.OVERWORLD) < 1.0E-9D
+				&& nether != null && Math.abs(HumeField.fogReference(nether) - Hume.NETHER) < 1.0E-9D
+				&& end != null && Math.abs(HumeField.fogReference(end) - Hume.END) < 1.0E-9D
+				&& red != null && Math.abs(HumeField.fogReference(red) - Hume.BASELINE) < 1.0E-9D;
+		ScpMod.LOGGER.info("[scpmod][selftest] humeFogRule={}", fogRule);
+		if (!fogRule) failed.add("humeFogRule");
+
+		// 18) SCP-3001 视觉属性：维度雾/天空颜色 + 原点处实际生效的群系天空颜色。
+		// 原版 the_void 群系带 sky_color=#7ba4ff，会把红雾混成粉红；改用自定义群系 scpmod:scp_3001_void（黑色天空）。
+		total++;
+		int redFogColor = red == null ? 0
+				: red.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.FOG_COLOR);
+		int redSkyColor = red == null ? 0
+				: red.environmentAttributes().getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.SKY_COLOR);
+		int redSkyAtOrigin = red == null ? 0
+				: red.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.SKY_COLOR,
+						new net.minecraft.world.phys.Vec3(0.5D, 2.0D, 0.5D));
+		boolean visual = redFogColor == 0xFF050505 && redSkyColor == 0xFF000000 && redSkyAtOrigin == 0xFF000000;
+		ScpMod.LOGGER.info("[scpmod][selftest] scp3001Visual={} fog={} sky={} biomeSkyAtOrigin={}",
+				visual, Integer.toHexString(redFogColor), Integer.toHexString(redSkyColor),
+				Integer.toHexString(redSkyAtOrigin));
+		if (!visual) failed.add("scp3001Visual");
+
+		// 19) 离开红现实的自身休谟阈值：自身太低时拒绝传送（避免回现实即死），并提示去虫洞附近回升。
+		total++;
+		boolean leaveRule = !com.scpmod.event.Scp3001Handler.canLeaveSafely(0.1D)
+				&& !com.scpmod.event.Scp3001Handler.canLeaveSafely(2.5D)
+				&& com.scpmod.event.Scp3001Handler.canLeaveSafely(3.0D)
+				&& com.scpmod.event.Scp3001Handler.canLeaveSafely(100.0D);
+		ScpMod.LOGGER.info("[scpmod][selftest] scp3001LeaveRule={}", leaveRule);
+		if (!leaveRule) failed.add("scp3001LeaveRule");
+
 		boolean pass = failed.isEmpty();
 		ScpMod.LOGGER.info("[scpmod][selftest] checked={} failed={} list={}", total, failed.size(), failed);
 		ScpMod.LOGGER.info("[scpmod][selftest] RESULT {}", pass ? "PASS" : "FAIL");
 		finish(server);
+	}
+
+	/** 探测器的端到端检查：放在生成的区块上空，手动驱动 20 tick 采样一次。 */
+	private static boolean detectorSelfTest(ServerLevel level) {
+		BlockPos pos = new BlockPos(10, 250, 10);
+		var state = com.scpmod.content.ModBlocks.HUME_DETECTOR.defaultBlockState();
+		boolean placed = level.setBlock(pos, state, 3);
+		try {
+			if (!placed || !(level.getBlockEntity(pos) instanceof com.scpmod.block.entity.HumeDetectorBlockEntity detector)) {
+				return false;
+			}
+			for (int i = 0; i < com.scpmod.block.entity.HumeDetectorBlockEntity.SAMPLE_INTERVAL_TICKS; i++) {
+				com.scpmod.block.entity.HumeDetectorBlockEntity.serverTick(level, pos, state, detector);
+			}
+			double expectedAmbient = HumeField.sample(level, pos).ambient();
+			int expectedSignal = com.scpmod.hume.HumeSignal.toSignal(expectedAmbient);
+			var direction = net.minecraft.core.Direction.NORTH;
+			int analog = state.getAnalogOutputSignal(level, pos, direction);
+			int weak = state.getSignal(level, pos, direction);
+			int direct = state.getDirectSignal(level, pos, direction);
+			return detector.historySnapshot().length == 1
+					&& Math.abs(detector.ambient() - expectedAmbient) < 1.0E-6D
+					&& detector.signal() == expectedSignal
+					&& analog == expectedSignal && weak == expectedSignal && direct == expectedSignal;
+		} finally {
+			level.removeBlock(pos, false);
+		}
+	}
+
+	/** 管理员区域的端到端检查：写入真实存储后采样，验证中心覆盖与重叠拒绝，最后清理。 */
+	private static boolean regionFieldSelfTest(ServerLevel level) {
+		var regions = com.scpmod.hume.HumeRegions.get(level.getServer());
+		int before = regions.size();
+		BlockPos center = new BlockPos(2, 250, 2);
+		double target = 7.0D;
+		var region = new com.scpmod.hume.HumeRegion(
+				com.scpmod.hume.HumeRegion.dimensionId(level.dimension()), center, target, 2.0D, 6.0D);
+		int index = regions.add(region);
+		if (index < 0) {
+			return false;
+		}
+		boolean ok;
+		try {
+			double inside = HumeField.sample(level, center).ambient();
+			double outside = HumeField.sample(level, center.offset(10, 0, 0)).ambient();
+			boolean overlapRejected = regions.add(new com.scpmod.hume.HumeRegion(
+					com.scpmod.hume.HumeRegion.dimensionId(level.dimension()),
+					center.offset(3, 0, 0), target, 1.0D, 3.0D)) < 0;
+			ok = Math.abs(inside - target) < 1.0E-6D
+					&& Math.abs(outside - target) > 1.0D
+					&& overlapRejected
+					&& regions.size() == before + 1;
+		} finally {
+			regions.remove(index);
+		}
+		return ok && regions.size() == before;
 	}
 
 	/** 主动停机，避免测试脚本靠超时收场。 */

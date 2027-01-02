@@ -2,8 +2,12 @@ package com.scpmod.block.entity;
 
 import com.scpmod.content.ModBlockEntities;
 import com.scpmod.event.AnchorManager;
+import com.scpmod.hume.HumeField;
+import com.scpmod.hume.PlayerHume;
+import com.scpmod.net.AnchorPanelPayload;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -35,6 +39,16 @@ public class ScrantonAnchorBlockEntity extends BlockEntity {
 		this.active = value;
 		syncRegistration();
 		setChanged();
+	}
+
+	/** 生成右键面板的数据快照：设备处的环境休谟、玩家自身休谟、激活状态（Q48）。 */
+	public AnchorPanelPayload buildPanelPayload(ServerPlayer player, boolean open) {
+		if (level instanceof ServerLevel serverLevel) {
+			double ambient = HumeField.sample(serverLevel, worldPosition).ambient();
+			return new AnchorPanelPayload(worldPosition, ambient, PlayerHume.get(player), active, open);
+		}
+		double own = PlayerHume.get(player);
+		return new AnchorPanelPayload(worldPosition, own, own, active, open);
 	}
 
 	private void syncRegistration() {

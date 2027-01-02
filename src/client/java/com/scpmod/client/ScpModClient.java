@@ -1,14 +1,19 @@
 package com.scpmod.client;
 
 import com.scpmod.client.hud.HumeHud;
+import com.scpmod.client.fog.HumeFogTint;
 import com.scpmod.client.model.Scp131Model;
 import com.scpmod.client.model.Scp173Model;
+import com.scpmod.client.screen.AnchorPanelScreen;
+import com.scpmod.client.screen.HumeDetectorScreen;
 import com.scpmod.client.screen.ScpArchiveScreen;
 import com.scpmod.client.render.Scp131Renderer;
 import com.scpmod.client.render.Scp173Renderer;
 import com.scpmod.content.ModEntities;
 import com.scpmod.content.ModFluids;
 import com.scpmod.content.ModItems;
+import com.scpmod.net.AnchorPanelPayload;
+import com.scpmod.net.DetectorPanelPayload;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -33,7 +38,32 @@ public class ScpModClient implements ClientModInitializer {
 		// 接收休谟同步包
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
 				com.scpmod.hume.HumeSyncPayload.TYPE,
-				(payload, context) -> com.scpmod.hume.PlayerHume.setClientValues(payload.own(), payload.ambient()));
+				(payload, context) -> com.scpmod.hume.PlayerHume.setClientValues(
+						payload.own(), payload.ambient(), payload.reference()));
+		// 现实锚面板：右键后服务端发来快照 → 打开或刷新面板；切换后也会回传新状态。
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+				AnchorPanelPayload.TYPE, (payload, context) -> context.client().execute(() -> {
+					Minecraft minecraft = context.client();
+					if (minecraft.gui.screen() instanceof AnchorPanelScreen screen && screen.pos().equals(payload.pos())) {
+						screen.update(payload.ambient(), payload.own(), payload.active());
+					} else if (payload.open() && minecraft.player != null) {
+						minecraft.setScreenAndShow(new AnchorPanelScreen(payload.pos(),
+								payload.ambient(), payload.own(), payload.active()));
+					}
+				}));
+		// 探测器面板：首次右键与每秒刷新都走这里；同一方块刷新已有面板，否则新开。
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+				DetectorPanelPayload.TYPE, (payload, context) -> context.client().execute(() -> {
+					Minecraft minecraft = context.client();
+					if (minecraft.gui.screen() instanceof HumeDetectorScreen screen && screen.pos().equals(payload.pos())) {
+						screen.update(payload.ambient(), payload.signal(), payload.history());
+					} else if (payload.open() && minecraft.player != null) {
+						minecraft.setScreenAndShow(new HumeDetectorScreen(payload.pos(),
+								payload.ambient(), payload.signal(), payload.history()));
+					}
+				}));
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
+				(handler, client) -> HumeFogTint.reset());
 		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(
 				net.minecraft.resources.Identifier.fromNamespaceAndPath("scpmod", "hume_hud"), new HumeHud());
 		FluidRenderingRegistry.register(ModFluids.SCP_006, ModFluids.SCP_006_FLOWING,

@@ -45,6 +45,8 @@ public final class ModCreativeTabs {
 					output.accept(ModItems.SCP_DOCUMENT);
 					output.accept(ModItems.KANT_COUNTER);
 					output.accept(ModItems.SCRANTON_ANCHOR);
+					output.accept(ModItems.HUME_DETECTOR);
+					output.accept(ModItems.BERYLLIUM_BRONZE);
 					output.accept(ModItems.LSS_PANEL);
 					output.accept(ModItems.BROKEN_ENTRY);
 					output.accept(ModItems.LSS_DEVICE);

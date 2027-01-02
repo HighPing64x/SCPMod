@@ -67,6 +67,8 @@ public class ScpMod implements ModInitializer {
 		ServerTickHandler.register();
 		StructureDiagnostics.register();
 		BreachEventManager.init();
+		// 面板/探测器相关的 C2S/S2C 包与服务端校验
+		com.scpmod.net.ServerNetworking.register();
 		// 注册休谟同步包（服务端 → 客户端）
 		net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.clientboundPlay()
 				.register(com.scpmod.hume.HumeSyncPayload.TYPE, com.scpmod.hume.HumeSyncPayload.CODEC);

@@ -54,11 +54,6 @@ public final class HumeHandler {
 	}
 
 	private static void tickPlayer(ServerPlayer player, HumeConfig cfg) {
-		// 旁观/创造/死亡：不参与同化，并确保血量上限恢复。
-		if (player.isSpectator() || player.isCreative() || !player.isAlive()) {
-			applyHealthCap(player, Hume.BASELINE, cfg);
-			return;
-		}
 		if (!(player.level() instanceof ServerLevel level)) {
 			return;
 		}
@@ -66,6 +61,16 @@ public final class HumeHandler {
 		HumeField.Sample sample = HumeField.sample(level, player.blockPosition());
 		double ambient = sample.ambient();
 		double own = PlayerHume.get(player);
+
+		// 环境读数对所有玩家同步（HUD 与雾色在创造/旁观下也需要），
+		// 同化与血量修正只对生存/冒险玩家生效。
+		PlayerHume.sync(player, own, ambient);
+
+		// 旁观/创造/死亡：不参与同化，并确保血量上限恢复。
+		if (player.isSpectator() || player.isCreative() || !player.isAlive()) {
+			applyHealthCap(player, Hume.BASELINE, cfg);
+			return;
+		}
 
 		// 归零死亡：用同化前的数值判定，避免被一次同化“救活”。
 		if (own <= 0.0D) {
@@ -90,6 +95,7 @@ public final class HumeHandler {
 
 		boolean shield = inGrace(player) || ambient < cfg.lowZoneThreshold;
 		applyHealthCap(player, shield ? Hume.BASELINE : own, cfg);
+		// 同化后的自身值再同步一次（环境值未变时这里只会更新自身值）。
 		PlayerHume.sync(player, own, ambient);
 	}
 

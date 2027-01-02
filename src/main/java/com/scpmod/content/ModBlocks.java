@@ -3,6 +3,7 @@ package com.scpmod.content;
 import com.scpmod.ScpMod;
 import com.scpmod.block.BrokenEntryBlock;
 import com.scpmod.block.ContainmentUnitBlock;
+import com.scpmod.block.HumeDetectorBlock;
 import com.scpmod.block.LssDeviceBlock;
 import com.scpmod.block.LssPanelBlock;
 import com.scpmod.block.ScrantonAnchorBlock;
@@ -49,6 +50,9 @@ public final class ModBlocks {
 	public static final Block SCRANTON_ANCHOR = register("scranton_anchor", ScrantonAnchorBlock::new,
 			BlockBehaviour.Properties.of().strength(5.0F, 1200.0F).sound(SoundType.METAL)
 					.lightLevel(state -> 10));
+	public static final Block HUME_DETECTOR = register("hume_detector", HumeDetectorBlock::new,
+			BlockBehaviour.Properties.of().strength(3.5F, 600.0F).sound(SoundType.METAL)
+					.lightLevel(state -> 4));
 	public static final Block LSS_PANEL = register("lss_panel", LssPanelBlock::new,
 			BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.METAL).noOcclusion()
 					.randomTicks()

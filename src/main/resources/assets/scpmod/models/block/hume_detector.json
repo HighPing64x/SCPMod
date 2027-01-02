@@ -1,0 +1,12 @@
+{
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "scpmod:block/hume_detector_side",
+		"down": "scpmod:block/hume_detector_bottom",
+		"up": "scpmod:block/hume_detector_top",
+		"north": "scpmod:block/hume_detector_side",
+		"south": "scpmod:block/hume_detector_side",
+		"east": "scpmod:block/hume_detector_side",
+		"west": "scpmod:block/hume_detector_side"
+	}
+}

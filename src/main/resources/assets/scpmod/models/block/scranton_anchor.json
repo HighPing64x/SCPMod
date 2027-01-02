@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "minecraft:block/lodestone_top"
-  }
+	"parent": "minecraft:block/cube",
+	"textures": {
+		"particle": "scpmod:block/scranton_anchor_bronze",
+		"down": "scpmod:block/scranton_anchor_bronze",
+		"up": "scpmod:block/scranton_anchor_top",
+		"north": "scpmod:block/scranton_anchor_screen",
+		"south": "scpmod:block/scranton_anchor_bronze",
+		"east": "scpmod:block/scranton_anchor_bronze",
+		"west": "scpmod:block/scranton_anchor_bronze"
+	}
 }

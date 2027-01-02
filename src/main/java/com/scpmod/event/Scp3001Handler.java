@@ -1,6 +1,8 @@
 package com.scpmod.event;
 
 import com.scpmod.dimension.ModDimensions;
+import com.scpmod.config.HumeConfig;
+import com.scpmod.hume.Hume;
 import com.scpmod.hume.PlayerHume;
 
 import net.minecraft.core.BlockPos;
@@ -37,21 +39,31 @@ public final class Scp3001Handler {
 	private static final double WORMHOLE_MIN = 60.0D;
 	private static final double WORMHOLE_MAX = 120.0D;
 	private static final double WORMHOLE_SAFE_RADIUS = 8.0D;
+	/** 每 20 tick 维护玩家周围的隐形地面 / 清理遗留方块的水平半径。 */
+	private static final int UPKEEP_RADIUS = 6;
+	/** 清理遗留方块的竖直范围（WALK_Y 之上）。 */
+	private static final int UPKEEP_HEIGHT = 8;
+	/** 自身休谟过低提示的节流（毫秒）。 */
+	private static final long LOW_HUME_HINT_INTERVAL_MS = 8000L;
 
 	private static final com.scpmod.util.PlayerStateStore<Integer> DECAY_COUNTERS =
 			com.scpmod.util.PlayerStates.create();
 	/** 每个世界已摆放的虫洞位置（运行时索引，停服清理）。 */
 	private static final Map<ResourceKey<Level>, List<BlockPos>> WORMHOLES = new HashMap<>();
+	/** 上次提示「自身休谟过低」的时间（毫秒），避免刷屏。 */
+	private static final Map<UUID, Long> LOW_HUME_HINTS = new HashMap<>();
 
 	private Scp3001Handler() {
 	}
 
 	public static void forget(UUID uuid) {
 		DECAY_COUNTERS.remove(uuid);
+		LOW_HUME_HINTS.remove(uuid);
 	}
 
 	public static void clear() {
 		WORMHOLES.clear();
+		LOW_HUME_HINTS.clear();
 	}
 
 	/** 虫洞安全区判定（服务端权威）。 */
@@ -195,6 +207,93 @@ public final class Scp3001Handler {
 		return true;
 	}
 
+	/**
+	 * 玩家自身休谟是否足以安全回到现实（不触发崩断即死）。
+	 *
+	 * <p>回到主世界后环境休谟按基准 100 计算；若无缓冲，环境/自身 ≥ collapseRatio 会立刻崩断死亡。
+	 */
+	public static boolean canLeaveSafely(double ownHume) {
+		if (!Double.isFinite(ownHume) || ownHume <= 0.0D) {
+			return false;
+		}
+		return Hume.BASELINE / ownHume < HumeConfig.get().collapseRatio;
+	}
+
+	/**
+	 * 维护玩家周围的隐形地面，并清理不属于红现实的遗留方块（旧版本/误放的泥土、石头等）。
+	 *
+	 * <p>每 20 tick 对 SCP-3001 内的每名玩家执行一次：Y=0 处为空气时补上屏障；
+	 * Y=1..9 处除虫洞与 LSS 控制面板外的一切非空气方块清为空气。这样即使旧存档的
+	 * 区块里缺地面或有遗留方块，也会在玩家靠近时自动修复。
+	 */
+	public static void upkeepAround(ServerPlayer player) {
+		if (!(player.level() instanceof ServerLevel level)) {
+			return;
+		}
+		BlockPos center = player.blockPosition();
+		for (int dx = -UPKEEP_RADIUS; dx <= UPKEEP_RADIUS; dx++) {
+			for (int dz = -UPKEEP_RADIUS; dz <= UPKEEP_RADIUS; dz++) {
+				BlockPos ground = new BlockPos(center.getX() + dx, GROUND_Y, center.getZ() + dz);
+				if (level.getBlockState(ground).isAir()) {
+					level.setBlockAndUpdate(ground, Blocks.BARRIER.defaultBlockState());
+				}
+				for (int dy = 0; dy <= UPKEEP_HEIGHT; dy++) {
+					BlockPos pos = new BlockPos(center.getX() + dx, WALK_Y + dy, center.getZ() + dz);
+					var state = level.getBlockState(pos);
+					if (state.isAir()) {
+						continue;
+					}
+					if (state.is(com.scpmod.content.ModBlocks.WORMHOLE)
+							|| state.is(com.scpmod.content.ModBlocks.LSS_PANEL)) {
+						continue;
+					}
+					level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				}
+			}
+		}
+	}
+
+	/** 自身休谟过低（此时离开会即死）的定期提示：告诉玩家可以在虫洞附近缓慢回升。 */
+	public static void lowHumeLeaveHint(ServerPlayer player) {
+		if (canLeaveSafely(PlayerHume.get(player))) {
+			return;
+		}
+		long now = System.currentTimeMillis();
+		Long last = LOW_HUME_HINTS.get(player.getUUID());
+		if (last != null && now - last < LOW_HUME_HINT_INTERVAL_MS) {
+			return;
+		}
+		LOW_HUME_HINTS.put(player.getUUID(), now);
+		player.sendSystemMessage(Component.translatable("message.scpmod.scp3001.low_hume_hint"));
+	}
+
+	/**
+	 * 玩家是否正贴着一个虫洞（含在它正上方悬停一格的情况）。
+	 *
+	 * <p>{@link com.scpmod.block.WormholeBlock#entityInside} 只覆盖碰撞盒真正进入方块的情形；
+	 * 创造模式飞行悬停在虫洞上方时碰撞盒可能不与方块相交，由每 20 tick 的 tick 检查兜底。
+	 */
+	public static boolean isAtWormhole(ServerPlayer player) {
+		if (!(player.level() instanceof ServerLevel level)) {
+			return false;
+		}
+		List<BlockPos> list = WORMHOLES.get(level.dimension());
+		if (list == null || list.isEmpty()) {
+			return false;
+		}
+		if (player.getY() < WALK_Y - 0.3D || player.getY() > WALK_Y + 2.4D) {
+			return false;
+		}
+		for (BlockPos hole : list) {
+			double dx = hole.getX() + 0.5D - player.getX();
+			double dz = hole.getZ() + 0.5D - player.getZ();
+			if (dx * dx + dz * dz <= 0.85D * 0.85D) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** 把玩家送进红现实。 */
 	public static boolean enter(ServerPlayer player) {
 		ServerLevel target = player.level().getServer().getLevel(ModDimensions.SCP_3001);
@@ -235,6 +334,16 @@ public final class Scp3001Handler {
 		if (overworld == null) {
 			return false;
 		}
+		// 自身休谟太低、回到现实会立刻崩断：不传送，提示先在虫洞附近把休谟升回来。
+		if (!canLeaveSafely(PlayerHume.get(player))) {
+			long now = System.currentTimeMillis();
+			Long last = LOW_HUME_HINTS.get(player.getUUID());
+			if (last == null || now - last >= 1500L) {
+				LOW_HUME_HINTS.put(player.getUUID(), now);
+				player.sendSystemMessage(Component.translatable("message.scpmod.scp3001.too_low_hume"));
+			}
+			return false;
+		}
 		DECAY_COUNTERS.remove(player.getUUID());
 		BlockPos spawn = player.level().getServer().getRespawnData().pos();
 		player.teleportTo(overworld, spawn.getX() + 0.5D, spawn.getY() + 1.0D, spawn.getZ() + 0.5D,
@@ -252,7 +361,10 @@ public final class Scp3001Handler {
 		if (!(player.level() instanceof ServerLevel level)) {
 			return false;
 		}
-		if (player.getY() <= WALK_Y + 8) {
+		boolean tooHigh = player.getY() > WALK_Y + 8;
+		// 掉进虚空（Y < 0）的玩家也拉回原点地面。
+		boolean fallen = player.getY() < GROUND_Y;
+		if (!tooHigh && !fallen) {
 			return false;
 		}
 		prepare(level);

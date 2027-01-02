@@ -12,12 +12,21 @@ import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.OptionalDouble;
 
 /**
  * 区域休谟场。
  *
  * <p>服务端权威数值统一从这里取；HUD 使用服务端同步过来的数值，避免两处读数不一致。
- * 现实锚会抬高局部环境休谟（核心固定为基准值，向外线性过渡）。
+ *
+ * <p>叠放顺序（Q25/Q47/Q55）：
+ * <ol>
+ *   <li>维度基础值（末地另有距离梯度）；</li>
+ *   <li>自然底噪：群系差异 × 平滑空间波动；</li>
+ *   <li>管理员自定义区域：在作用范围内覆盖自然值（min 半径内恒为目标值，向外渐变）；</li>
+ *   <li>SCP-3001 虫洞安全区（不低于 30）；</li>
+ *   <li>现实锚：多个锚取最强（max），把环境往基准值 100 拉。</li>
+ * </ol>
  */
 public final class HumeField {
 	/** 一次采样结果：环境休谟 + 是否处于锚核心 / 虫洞安全区。 */
@@ -65,6 +74,18 @@ public final class HumeField {
 			}
 		}
 
+		// 自然底噪（群系 + 平滑随机波动）。
+		double natural = NaturalHume.apply(level, pos, base);
+		base = natural;
+
+		// 管理员自定义区域优先覆盖自然值；区域外才用自然值。
+		if (level.getServer() != null) {
+			OptionalDouble value = HumeRegions.get(level.getServer()).valueAt(level, pos, natural);
+			if (value.isPresent()) {
+				base = value.getAsDouble();
+			}
+		}
+
 		boolean wormhole = Scp3001Handler.nearWormhole(level, pos);
 		if (wormhole) {
 			// 虫洞附近现实更「浓稠」，便于用计数器定位，同时作为安全区。
@@ -85,6 +106,25 @@ public final class HumeField {
 			return sample(serverLevel, pos).ambient();
 		}
 		return get(level);
+	}
+
+	/**
+	 * 雾色参考基准：维度的「自然」基础值（主世界 100 / 下界 75 / 末地主岛 50），
+	 * 不受 {@code /scp hume ambient} 临时覆盖影响，便于用覆盖命令测试雾色。
+	 *
+	 * <p>SCP-3001 是「红实体现实」，按正常现实基准 100 作参考以保持满强度红移，
+	 * 不会被当成「自然的低值」而失去红雾。
+	 */
+	public static double fogReference(ResourceKey<Level> dimension) {
+		if (dimension.equals(ModDimensions.SCP_3001)) {
+			return Hume.BASELINE;
+		}
+		Double base = BASE.get(dimension);
+		return base != null ? base : Hume.BASELINE;
+	}
+
+	public static double fogReference(Level level) {
+		return fogReference(level.dimension());
 	}
 
 	/** 修改某维度基础值。 */

@@ -39,21 +39,25 @@ public final class PlayerHume {
 
 	/** 服务端调用：把权威自身/环境值推给客户端（HUD 用）。 */
 	public static void sync(net.minecraft.server.level.ServerPlayer player, double own, double ambient) {
+		double reference = HumeField.fogReference(player.level());
 		double[] last = LAST_SYNCED.get(player.getUUID());
-		if (last != null && Math.abs(last[0] - own) < 0.05D && Math.abs(last[1] - ambient) < 0.05D) {
+		if (last != null && Math.abs(last[0] - own) < 0.05D && Math.abs(last[1] - ambient) < 0.05D
+				&& Math.abs(last[2] - reference) < 0.01D) {
 			return;
 		}
-		LAST_SYNCED.put(player.getUUID(), new double[] {own, ambient});
+		LAST_SYNCED.put(player.getUUID(), new double[] {own, ambient, reference});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-				new HumeSyncPayload(own, ambient));
+				new HumeSyncPayload(own, ambient, reference));
 	}
 
 	private static double clientOwn = Hume.BASELINE;
 	private static double clientAmbient = Hume.BASELINE;
+	private static double clientReference = Hume.BASELINE;
 
-	public static void setClientValues(double own, double ambient) {
+	public static void setClientValues(double own, double ambient, double reference) {
 		clientOwn = own;
 		clientAmbient = ambient;
+		clientReference = reference;
 	}
 
 	public static double getClientOwn() {
@@ -62,6 +66,11 @@ public final class PlayerHume {
 
 	public static double getClientAmbient() {
 		return clientAmbient;
+	}
+
+	/** 雾色参考基准（维度自然基础值）。 */
+	public static double getClientReference() {
+		return clientReference;
 	}
 
 	public static void forgetSync(java.util.UUID uuid) {

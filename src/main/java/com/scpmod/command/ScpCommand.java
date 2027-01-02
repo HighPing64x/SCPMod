@@ -9,17 +9,21 @@ import com.scpmod.config.ScpModConfig;
 import com.scpmod.event.AnomalyController;
 import com.scpmod.event.BreachEventManager;
 import com.scpmod.event.ScpModStats;
+import com.scpmod.hume.HumeRegion;
+import com.scpmod.hume.HumeRegions;
 import com.scpmod.scp.ScpRegistry;
 import com.scpmod.block.entity.ContainmentUnitBlockEntity;
 import com.scpmod.block.entity.TerminalBlockEntity;
 import com.scpmod.structure.StationBlueprint;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -46,6 +50,80 @@ public final class ScpCommand {
 	private static BlockPos lookedAtBlock(ServerPlayer player) {
 		HitResult hit = player.pick(6.0D, 0.0F, false);
 		return hit instanceof BlockHitResult blockHit ? blockHit.getBlockPos() : null;
+	}
+
+	// ---- 自定义休谟异常区域（管理员 / 持久化 / 禁止重叠） ----
+
+	private static int addRegion(CommandContext<CommandSourceStack> context, BlockPos explicitPos) {
+		ServerLevel level = context.getSource().getLevel();
+		double target = DoubleArgumentType.getDouble(context, "target");
+		double minRadius = DoubleArgumentType.getDouble(context, "minRadius");
+		double maxRadius = DoubleArgumentType.getDouble(context, "maxRadius");
+		if (!Double.isFinite(target) || !Double.isFinite(minRadius) || !Double.isFinite(maxRadius)
+				|| maxRadius <= 0.0D || minRadius > maxRadius) {
+			context.getSource().sendFailure(Component.translatable("command.scpmod.region.invalid_radius"));
+			return 0;
+		}
+		BlockPos center;
+		if (explicitPos != null) {
+			center = explicitPos;
+		} else {
+			try {
+				center = context.getSource().getPlayerOrException().blockPosition();
+			} catch (com.mojang.brigadier.exceptions.CommandSyntaxException exception) {
+				context.getSource().sendFailure(Component.translatable("command.scpmod.region.need_player"));
+				return 0;
+			}
+		}
+		HumeRegions regions = HumeRegions.get(context.getSource().getServer());
+		HumeRegion region = new HumeRegion(HumeRegion.dimensionId(level.dimension()), center, target, minRadius, maxRadius);
+		int result = regions.add(region);
+		if (result < 0) {
+			int overlapIndex = -result - 1;
+			context.getSource().sendFailure(Component.translatable("command.scpmod.region.overlap", overlapIndex + 1));
+			return 0;
+		}
+		int number = result + 1;
+		context.getSource().sendSuccess(() -> Component.translatable("command.scpmod.region.added",
+				number, region.describe()), true);
+		return 1;
+	}
+
+	private static int removeRegion(CommandContext<CommandSourceStack> context) {
+		int number = IntegerArgumentType.getInteger(context, "index");
+		HumeRegions regions = HumeRegions.get(context.getSource().getServer());
+		if (!regions.remove(number - 1)) {
+			context.getSource().sendFailure(Component.translatable("command.scpmod.region.not_found", number));
+			return 0;
+		}
+		context.getSource().sendSuccess(() -> Component.translatable("command.scpmod.region.removed", number), true);
+		return 1;
+	}
+
+	private static int listRegions(CommandContext<CommandSourceStack> context) {
+		HumeRegions regions = HumeRegions.get(context.getSource().getServer());
+		if (regions.size() == 0) {
+			context.getSource().sendSuccess(() -> Component.translatable("command.scpmod.region.empty"), false);
+			return 0;
+		}
+		context.getSource().sendSuccess(() -> Component.translatable("command.scpmod.region.header", regions.size()), false);
+		var list = regions.regions();
+		for (int i = 0; i < list.size(); i++) {
+			final int number = i + 1;
+			final HumeRegion region = list.get(i);
+			context.getSource().sendSuccess(() -> Component.literal("  #" + number + " " + region.describe()), false);
+		}
+		return 1;
+	}
+
+	private static int clearRegions(CommandContext<CommandSourceStack> context, boolean allDimensions) {
+		ServerLevel level = context.getSource().getLevel();
+		HumeRegions regions = HumeRegions.get(context.getSource().getServer());
+		String dimensionId = allDimensions ? null : HumeRegion.dimensionId(level.dimension());
+		int removed = regions.clear(dimensionId);
+		context.getSource().sendSuccess(() -> Component.translatable(
+				allDimensions ? "command.scpmod.region.cleared_all" : "command.scpmod.region.cleared", removed), true);
+		return removed > 0 ? 1 : 0;
 	}
 
 	/** 定位最近的 SCP-006 不老泉（只搜索已加载区块内的液体方块）。 */
@@ -114,7 +192,11 @@ public final class ScpCommand {
 						.then(Commands.literal("lss_device")
 								.executes(context -> giveItem(context, new ItemStack(ModItems.LSS_DEVICE, 1))))
 						.then(Commands.literal("wormhole")
-								.executes(context -> giveItem(context, new ItemStack(ModItems.WORMHOLE, 1)))))
+								.executes(context -> giveItem(context, new ItemStack(ModItems.WORMHOLE, 1))))
+						.then(Commands.literal("beryllium_bronze")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.BERYLLIUM_BRONZE, 1))))
+						.then(Commands.literal("hume_detector")
+								.executes(context -> giveItem(context, new ItemStack(ModItems.HUME_DETECTOR, 1)))))
 				.then(Commands.literal("look").executes(context -> {
 					ServerPlayer player = context.getSource().getPlayerOrException();
 					HitResult hit = player.pick(6.0D, 0.0F, false);
@@ -264,6 +346,22 @@ public final class ScpCommand {
 													"本维度环境休谟已设为 " + com.scpmod.hume.Hume.format(value)), true);
 											return 1;
 										}))))
+				.then(Commands.literal("humes_region")
+						.then(Commands.literal("add")
+								.then(Commands.argument("target", DoubleArgumentType.doubleArg(0.0D, 2000.0D))
+										.then(Commands.argument("minRadius", DoubleArgumentType.doubleArg(0.0D, 4096.0D))
+												.then(Commands.argument("maxRadius", DoubleArgumentType.doubleArg(0.0D, 4096.0D))
+														.executes(context -> addRegion(context, null))
+														.then(Commands.argument("pos", BlockPosArgument.blockPos())
+																.executes(context -> addRegion(context,
+																		BlockPosArgument.getBlockPos(context, "pos"))))))))
+						.then(Commands.literal("remove")
+								.then(Commands.argument("index", IntegerArgumentType.integer(1))
+										.executes(ScpCommand::removeRegion)))
+						.then(Commands.literal("list").executes(ScpCommand::listRegions))
+						.then(Commands.literal("clear")
+								.executes(context -> clearRegions(context, false))
+								.then(Commands.literal("all").executes(context -> clearRegions(context, true)))))
 				.then(Commands.literal("leave3001").executes(context -> {
 					ServerPlayer player = context.getSource().getPlayerOrException();
 					return com.scpmod.event.Scp3001Handler.leave(player) ? 1 : 0;

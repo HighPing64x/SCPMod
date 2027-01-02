@@ -2,6 +2,7 @@ package com.scpmod.content;
 
 import com.scpmod.ScpMod;
 import com.scpmod.block.entity.ContainmentUnitBlockEntity;
+import com.scpmod.block.entity.HumeDetectorBlockEntity;
 import com.scpmod.block.entity.ScrantonAnchorBlockEntity;
 import com.scpmod.block.entity.TerminalBlockEntity;
 
@@ -19,6 +20,7 @@ public final class ModBlockEntities {
 	public static BlockEntityType<ContainmentUnitBlockEntity> CONTAINMENT_UNIT;
 	public static BlockEntityType<TerminalBlockEntity> TERMINAL;
 	public static BlockEntityType<ScrantonAnchorBlockEntity> SCRANTON_ANCHOR;
+	public static BlockEntityType<HumeDetectorBlockEntity> HUME_DETECTOR;
 
 	public static void register() {
 		CONTAINMENT_UNIT = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ScpMod.id("containment_unit"),
@@ -27,5 +29,7 @@ public final class ModBlockEntities {
 				new BlockEntityType<>(TerminalBlockEntity::new, Set.of(ModBlocks.TERMINAL)));
 		SCRANTON_ANCHOR = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ScpMod.id("scranton_anchor"),
 				new BlockEntityType<>(ScrantonAnchorBlockEntity::new, Set.of(ModBlocks.SCRANTON_ANCHOR)));
+		HUME_DETECTOR = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, ScpMod.id("hume_detector"),
+				new BlockEntityType<>(HumeDetectorBlockEntity::new, Set.of(ModBlocks.HUME_DETECTOR)));
 	}
 }

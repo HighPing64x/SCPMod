@@ -33,6 +33,8 @@ public final class HumeConfig extends JsonConfig<HumeConfig> {
 	public double anchorRadius = 32.0D;
 	/** 是否显示 HUD。 */
 	public boolean showHud = true;
+	/** HUD 是否要求玩家身上带有康德计数器（Q：玩家身上有康德计数器时才显示）。 */
+	public boolean hudRequiresKantCounter = true;
 
 	private HumeConfig() {
 	}

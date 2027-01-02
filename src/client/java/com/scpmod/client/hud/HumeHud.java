@@ -17,13 +17,15 @@ public class HumeHud implements HudElement {
 		if (minecraft.player == null || !com.scpmod.config.HumeConfig.get().showHud) {
 			return;
 		}
+		// 休谟指数像手中的仪器读数：只有玩家身上带着康德计数器时才显示。
+		if (com.scpmod.config.HumeConfig.get().hudRequiresKantCounter
+				&& !minecraft.player.getInventory().contains(
+						stack -> stack.is(com.scpmod.content.ModItems.KANT_COUNTER))) {
+			return;
+		}
 		double own = PlayerHume.getClientOwn();
 		// 服务端权威值（虫洞/现实锚的修正只有服务端知道）
 		double ambient = PlayerHume.getClientAmbient();
-		// 只在休谟偏离基准或环境异常时显示，避免正常游玩时干扰视野。
-		if (Math.abs(own - Hume.BASELINE) < 1.0D && Math.abs(ambient - Hume.BASELINE) < 1.0D) {
-			return;
-		}
 		int x = 6;
 		int y = 6;
 		int color = own < 40.0D ? 0xFFFF5555 : (own < 90.0D ? 0xFFFFAA55 : 0xFFAAAAAA);

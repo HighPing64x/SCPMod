@@ -3,12 +3,9 @@ package com.scpmod.block;
 import com.scpmod.block.entity.ScrantonAnchorBlockEntity;
 
 import com.mojang.serialization.MapCodec;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -20,8 +17,9 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * 斯克兰顿现实锚。
  *
- * <p>右键开关；激活时把周围环境休谟抬向基准值：核心 6 格恒为 100，向外线性过渡。
- * 激活状态由方块实体保存，重启后保持。
+ * <p>右键打开小面板（显示环境休谟、自身休谟、激活状态），面板上切换开关（Q48/Q51）。
+ * 激活时把周围环境休谟拉向基准值 100：核心 6 格恒为 100，向外线性过渡；
+ * 多个锚的重叠处取最强（max）。激活状态由方块实体保存，重启后保持。
  */
 public class ScrantonAnchorBlock extends BaseEntityBlock {
 	public static final MapCodec<ScrantonAnchorBlock> CODEC = simpleCodec(ScrantonAnchorBlock::new);
@@ -50,13 +48,8 @@ public class ScrantonAnchorBlock extends BaseEntityBlock {
 				|| !(player instanceof ServerPlayer serverPlayer)) {
 			return InteractionResult.PASS;
 		}
-		boolean active = anchor.toggle();
-		serverPlayer.sendSystemMessage(Component.translatable(
-				active ? "message.scpmod.anchor.on" : "message.scpmod.anchor.off"));
-		if (level instanceof ServerLevel serverLevel) {
-			serverLevel.playSound(null, pos, active ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE,
-					SoundSource.BLOCKS, 1.0F, 1.0F);
-		}
+		// 只打开面板；开关由面板上的按钮（AnchorTogglePayload）触发。
+		ServerPlayNetworking.send(serverPlayer, anchor.buildPanelPayload(serverPlayer, true));
 		return InteractionResult.SUCCESS;
 	}
 }
