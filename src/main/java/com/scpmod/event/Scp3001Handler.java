@@ -39,6 +39,14 @@ public final class Scp3001Handler {
 	private static final double WORMHOLE_MIN = 60.0D;
 	private static final double WORMHOLE_MAX = 120.0D;
 	private static final double WORMHOLE_SAFE_RADIUS = 8.0D;
+	/** 虫洞彼此最小间距。 */
+	private static final double WORMHOLE_SPACING = 40.0D;
+	/** 扫描已加载区块里未登记虫洞的水平范围（覆盖 60~120 格选址范围并留余量）。 */
+	private static final int SWEEP_RADIUS = 136;
+	/** 已加载区块扫描节流（tick）：约每秒最多一次。 */
+	private static final long SWEEP_INTERVAL_TICKS = 20L;
+	/** 旧存档首次迁移时最多主动检查前多少个旧版候选坐标（每个会加载一次区块，只发生一次）。 */
+	private static final int LEGACY_CANDIDATE_LIMIT = 16;
 	/** 每 20 tick 维护玩家周围的隐形地面 / 清理遗留方块的水平半径。 */
 	private static final int UPKEEP_RADIUS = 6;
 	/** 清理遗留方块的竖直范围（WALK_Y 之上）。 */
@@ -50,6 +58,8 @@ public final class Scp3001Handler {
 			com.scpmod.util.PlayerStates.create();
 	/** 每个世界已摆放的虫洞位置（运行时索引，停服清理）。 */
 	private static final Map<ResourceKey<Level>, List<BlockPos>> WORMHOLES = new HashMap<>();
+	/** 上次扫描已加载区块的时间（tick），用于节流。 */
+	private static final Map<ResourceKey<Level>, Long> LAST_SWEEP = new HashMap<>();
 	/** 上次提示「自身休谟过低」的时间（毫秒），避免刷屏；走统一玩家状态表，断线自动清理。 */
 	private static final com.scpmod.util.PlayerStateStore<Long> LOW_HUME_HINTS =
 			com.scpmod.util.PlayerStates.create();
@@ -64,6 +74,7 @@ public final class Scp3001Handler {
 
 	public static void clear() {
 		WORMHOLES.clear();
+		LAST_SWEEP.clear();
 		LOW_HUME_HINTS.clear();
 	}
 
@@ -143,16 +154,97 @@ public final class Scp3001Handler {
 	/**
 	 * 恢复虫洞运行时索引与 LSS 控制面板（不依赖玩家高度异常）。
 	 *
-	 * <p>服务器重启后内存里的虫洞索引会被清空，但虫洞方块仍在存档里；
-	 * 玩家加入该维度或每次 tick 检查时调用这里，按世界种子确定性恢复同一组虫洞位置。
+	 * <p>服务器重启后内存里的虫洞索引会被清空，但虫洞坐标已由 {@link Scp3001Wormholes}
+	 * 持久化：先恢复仍然存在的登记位置，只对缺失/被占用的位置重新选址；同时扫描已加载区块，
+	 * 未登记的虫洞会被纳入索引（有空位且不违反间距）或删除，保证地图上恰好 3 个、
+	 * 彼此 ≥40 格且全部有安全区/传送效果。
 	 */
 	public static boolean ensurePrepared(ServerLevel level) {
 		restoreLssPanel(level);
-		List<BlockPos> list = WORMHOLES.get(level.dimension());
-		if (list != null && list.size() >= WORMHOLE_COUNT && allPresent(level, list)) {
-			return true;
+		ResourceKey<Level> key = level.dimension();
+		Scp3001Wormholes data = Scp3001Wormholes.get(level);
+		List<BlockPos> list = WORMHOLES.get(key);
+		boolean restored = false;
+		if (list == null) {
+			list = new ArrayList<>();
+			for (BlockPos stored : data.positions()) {
+				if (list.size() >= WORMHOLE_COUNT) {
+					break;
+				}
+				if (isValidHolePosition(stored) && !tooClose(list, stored)
+						&& level.getBlockState(stored).is(com.scpmod.content.ModBlocks.WORMHOLE)) {
+					list.add(stored);
+				}
+			}
+			restored = true;
 		}
-		return placeWormholes(level);
+		boolean complete = list.size() == WORMHOLE_COUNT && allPresent(level, list);
+		boolean changed = restored && !data.positions().equals(list);
+		// 旧存档（坐标存档为空）首次迁移：先按旧版种子候选坐标主动找回原虫洞，
+		// 不能因为原虫洞所在区块还没加载就当成缺失并另选新位置。
+		boolean legacyMigration = restored && data.positions().isEmpty();
+		if (!complete) {
+			// 只剔除已经不在（被设备占用/被挖掉）的登记位置；其余位置原样保留。
+			int beforePrune = list.size();
+			list.removeIf(pos -> !level.getBlockState(pos).is(com.scpmod.content.ModBlocks.WORMHOLE));
+			changed |= list.size() != beforePrune;
+			if (legacyMigration) {
+				changed |= adoptLegacyCandidates(level, list);
+			}
+			// 先把已加载区块里存在的旧虫洞纳入索引（旧存档迁移），多余/过近的删除。
+			changed |= sweepLoadedWormholes(level, list);
+			if (list.size() < WORMHOLE_COUNT) {
+				if (!placeWormholes(level, list)) {
+					WORMHOLES.put(key, list);
+					saveWormholes(level, list);
+					return false;
+				}
+				changed = true;
+			}
+		}
+		WORMHOLES.put(key, list);
+		long now = level.getGameTime();
+		Long last = LAST_SWEEP.get(key);
+		boolean due = restored || !complete || last == null || now < last
+				|| now - last >= SWEEP_INTERVAL_TICKS;
+		if (due) {
+			changed |= sweepLoadedWormholes(level, list);
+			LAST_SWEEP.put(key, now);
+		}
+		if (changed) {
+			saveWormholes(level, list);
+		}
+		return true;
+	}
+
+	private static void saveWormholes(ServerLevel level, List<BlockPos> list) {
+		Scp3001Wormholes.get(level).setPositions(List.copyOf(list));
+	}
+
+	/**
+	 * 虫洞坐标合法性（读取存档、生成、旧存档采纳/扫描三条路径共用同一套规则）：
+	 * 可行走高度 + 距原点 60～120 格的**圆环**范围（不是正方形）。
+	 *
+	 * <p>只检查正方形会让原点 (0,1,0) 之类的坐标被当成合法宿位——玩家一进入红现实
+	 * 就站在虫洞上被立刻传送回去。
+	 */
+	public static boolean isValidHolePosition(BlockPos pos) {
+		if (pos == null || pos.getY() != WALK_Y) {
+			return false;
+		}
+		double distanceSquared = (double) pos.getX() * pos.getX() + (double) pos.getZ() * pos.getZ();
+		return distanceSquared >= WORMHOLE_MIN * WORMHOLE_MIN
+				&& distanceSquared <= WORMHOLE_MAX * WORMHOLE_MAX;
+	}
+
+	private static boolean tooClose(List<BlockPos> list, BlockPos hole) {
+		double spacing = WORMHOLE_SPACING * WORMHOLE_SPACING;
+		for (BlockPos other : list) {
+			if (other.distSqr(hole) < spacing) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** 原点旁的 LSS 控制面板只在缺失时补放，不覆盖其他设备/管理员方块。 */
@@ -207,34 +299,146 @@ public final class Scp3001Handler {
 				|| state.is(Blocks.ANDESITE) || state.is(Blocks.GRAVEL) || state.is(Blocks.SAND);
 	}
 
-	private static boolean placeWormholes(ServerLevel level) {
-		List<BlockPos> placed = new ArrayList<>();
+	/**
+	 * 把已加载区块（水平范围 ±{@link #SWEEP_RADIUS}，仅可行走高度）里的全部虫洞方块找出来。
+	 *
+	 * <p>只遍历已加载区块（{@code getChunkNow}），不会为了扫描强制加载新区块。
+	 */
+	public static List<BlockPos> scanLoadedWormholes(ServerLevel level) {
+		List<BlockPos> found = new ArrayList<>();
+		int minChunk = Math.floorDiv(-SWEEP_RADIUS, 16);
+		int maxChunk = Math.floorDiv(SWEEP_RADIUS, 16);
+		var chunks = level.getChunkSource();
+		for (int cx = minChunk; cx <= maxChunk; cx++) {
+			for (int cz = minChunk; cz <= maxChunk; cz++) {
+				net.minecraft.world.level.chunk.LevelChunk chunk = chunks.getChunkNow(cx, cz);
+				if (chunk == null) {
+					continue;
+				}
+				for (int lx = 0; lx < 16; lx++) {
+					int wx = (cx << 4) + lx;
+					if (Math.abs(wx) > SWEEP_RADIUS) {
+						continue;
+					}
+					for (int lz = 0; lz < 16; lz++) {
+						int wz = (cz << 4) + lz;
+						if (Math.abs(wz) > SWEEP_RADIUS) {
+							continue;
+						}
+						BlockPos pos = new BlockPos(wx, WALK_Y, wz);
+						if (chunk.getBlockState(pos).is(com.scpmod.content.ModBlocks.WORMHOLE)) {
+							found.add(pos);
+						}
+					}
+				}
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * 清理/登记未登记的虫洞：地图上有、索引里没有的虫洞，若索引还有空位、坐标在
+	 * 60～120 格圆环内（{@link #isValidHolePosition}）且与已有虫洞间距 ≥40 格就纳入索引
+	 * （旧存档迁移）；否则删除方块，恢复「恰好 3 个、彼此 ≥40 格」的不变式。
+	 *
+	 * @return 是否改动了方块或索引
+	 */
+	public static boolean sweepLoadedWormholes(ServerLevel level, List<BlockPos> list) {
+		boolean changed = false;
+		for (BlockPos pos : scanLoadedWormholes(level)) {
+			if (list.contains(pos)) {
+				continue;
+			}
+			if (list.size() < WORMHOLE_COUNT && isValidHolePosition(pos) && !tooClose(list, pos)) {
+				list.add(pos);
+				changed = true;
+			} else {
+				level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+	/**
+	 * 旧存档首次迁移专用：按旧版选址用的确定性随机序列，**主动加载候选坐标所在的区块**，
+	 * 检查前 {@link #LEGACY_CANDIDATE_LIMIT} 个候选坐标上是否还是原来的虫洞：
+	 * 在 60～120 格圆环内且有空位就收入索引，否则（含取整后略超圆环的旧位置）删除，
+	 * 然后才判断要不要补建。
+	 *
+	 * <p>只扫描已加载区块会受区块加载顺序影响：原虫洞所在区块尚未加载时会被当成缺失并
+	 * 另选新位置，等旧区块加载后原虫洞又会被当成多余方块清理——旧存档的虫洞被白白换了位置。
+	 * 旧存档的虫洞区块一定在存档里（当初 setBlock 时已生成并保存），这里读取不会生成新地形；
+	 * 迁移只发生一次（之后坐标已持久化）。候选坐标仍要过 40 格间距校验；圆环校验在这里
+	 * 不提前跳过，而是先看有没有旧虫洞——这样取整后略超 60～120 格的旧虫洞也会在迁移当次被清理，
+	 * 并与生成/恢复使用同一个 {@link #isValidHolePosition} 判定。
+	 */
+	private static boolean adoptLegacyCandidates(ServerLevel level, List<BlockPos> list) {
+		boolean changed = false;
 		java.util.Random random = new java.util.Random(level.getSeed() ^ 0x3001L);
 		int attempts = 0;
-		// 候选位置若被其他方块/设备占用则跳过（不覆盖），继续用同一个确定性随机序列找下一个空位。
-		// 这样重启后同一组位置会被稳定恢复；被管理员改动的位置也不会被覆盖回虫洞。
-		while (placed.size() < WORMHOLE_COUNT && attempts < 2000) {
+		int examined = 0;
+		while (attempts < 4000 && examined < LEGACY_CANDIDATE_LIMIT) {
 			attempts++;
 			double angle = random.nextDouble() * Math.PI * 2.0D;
 			double dist = WORMHOLE_MIN + random.nextDouble() * (WORMHOLE_MAX - WORMHOLE_MIN);
 			int x = (int) Math.round(Math.cos(angle) * dist);
 			int z = (int) Math.round(Math.sin(angle) * dist);
 			BlockPos hole = new BlockPos(x, WALK_Y, z);
-			boolean tooClose = false;
-			for (BlockPos other : placed) {
-				if (other.distSqr(hole) < 40.0D * 40.0D) {
-					tooClose = true;
-					break;
+			if (tooClose(list, hole)) {
+				continue;
+			}
+			examined++;
+			level.getChunk(hole);
+			if (level.getBlockState(hole).is(com.scpmod.content.ModBlocks.WORMHOLE)) {
+				if (isValidHolePosition(hole) && list.size() < WORMHOLE_COUNT) {
+					list.add(hole);
+					changed = true;
+				} else {
+					// 旧版本遗留的多余虫洞或圆环外的旧坐标：迁移当次就清掉，不留未登记的虫洞。
+					level.setBlockAndUpdate(hole, Blocks.AIR.defaultBlockState());
+					changed = true;
 				}
 			}
-			if (tooClose) {
+		}
+		return changed;
+	}
+
+	/**
+	 * 补足虫洞到 {@link #WORMHOLE_COUNT} 个：已登记的（仍在的）位置保持不动，只对缺失位置
+	 * 用世界种子确定性随机序列另选空位；候选点若已是虫洞则收入索引（间距合规）或删除（过近），
+	 * 被设备占用则跳过不覆盖。
+	 */
+	private static boolean placeWormholes(ServerLevel level, List<BlockPos> placed) {
+		java.util.Random random = new java.util.Random(level.getSeed() ^ 0x3001L);
+		int attempts = 0;
+		while (placed.size() < WORMHOLE_COUNT && attempts < 4000) {
+			attempts++;
+			double angle = random.nextDouble() * Math.PI * 2.0D;
+			double dist = WORMHOLE_MIN + random.nextDouble() * (WORMHOLE_MAX - WORMHOLE_MIN);
+			int x = (int) Math.round(Math.cos(angle) * dist);
+			int z = (int) Math.round(Math.sin(angle) * dist);
+			BlockPos hole = new BlockPos(x, WALK_Y, z);
+			// 圆角取整可能让候选点略微超出 60～120 格圆环：与恢复/采纳共用同一校验，直接跳过。
+			if (!isValidHolePosition(hole)) {
 				continue;
 			}
 			level.getChunk(hole);
 			var existing = level.getBlockState(hole);
 			if (existing.is(com.scpmod.content.ModBlocks.WORMHOLE)) {
-				// 已存在的虫洞（例如重启前摆放的）直接收入索引。
-				placed.add(hole);
+				if (placed.contains(hole)) {
+					continue;
+				}
+				if (!tooClose(placed, hole)) {
+					// 已存在的未登记虫洞（例如旧存档/管理员放置）收入索引。
+					placed.add(hole);
+				} else {
+					// 与已有虫洞过近：删除，保持虫洞间距 ≥40 格。
+					level.setBlockAndUpdate(hole, Blocks.AIR.defaultBlockState());
+				}
+				continue;
+			}
+			if (tooClose(placed, hole)) {
 				continue;
 			}
 			if (!existing.isAir()) {
@@ -248,11 +452,7 @@ public final class Scp3001Handler {
 			level.setBlockAndUpdate(hole, com.scpmod.content.ModBlocks.WORMHOLE.defaultBlockState());
 			placed.add(hole);
 		}
-		if (placed.size() < WORMHOLE_COUNT) {
-			return false;
-		}
-		WORMHOLES.put(level.dimension(), placed);
-		return true;
+		return placed.size() >= WORMHOLE_COUNT;
 	}
 
 	/**
@@ -427,6 +627,10 @@ public final class Scp3001Handler {
 
 	/** 隔离自检：地面可走、三个虫洞彼此独立且位于地面。 */
 	public static boolean selfTest(ServerLevel red) {
+		// 虫洞坐标存档编解码往返。
+		if (!Scp3001Wormholes.selfTest()) {
+			return false;
+		}
 		if (!prepare(red)) {
 			return false;
 		}
@@ -435,7 +639,7 @@ public final class Scp3001Handler {
 			return false;
 		}
 		for (BlockPos hole : list) {
-			if (hole.getY() != WALK_Y) {
+			if (hole.getY() != WALK_Y || !isValidHolePosition(hole)) {
 				return false;
 			}
 			if (!red.getBlockState(hole).is(com.scpmod.content.ModBlocks.WORMHOLE)) {
@@ -446,6 +650,14 @@ public final class Scp3001Handler {
 			}
 			if (nearWormhole(red, hole) != true) {
 				return false;
+			}
+		}
+		// 任意两个虫洞必须相距 ≥40 格。
+		for (int i = 0; i < list.size(); i++) {
+			for (int j = i + 1; j < list.size(); j++) {
+				if (list.get(i).distSqr(list.get(j)) < WORMHOLE_SPACING * WORMHOLE_SPACING) {
+					return false;
+				}
 			}
 		}
 		// 原点地面必须是实心的，玩家才不会掉出世界。
@@ -459,6 +671,7 @@ public final class Scp3001Handler {
 		// 模拟服务器重启：运行时索引被清空后，ensurePrepared 应恢复出同一组虫洞位置。
 		List<BlockPos> before = List.copyOf(list);
 		WORMHOLES.remove(red.dimension());
+		LAST_SWEEP.remove(red.dimension());
 		if (!ensurePrepared(red)) {
 			return false;
 		}
@@ -471,6 +684,7 @@ public final class Scp3001Handler {
 		BlockPos occupied = before.get(0);
 		red.setBlockAndUpdate(occupied, com.scpmod.content.ModBlocks.SCRANTON_ANCHOR.defaultBlockState());
 		WORMHOLES.remove(red.dimension());
+		LAST_SWEEP.remove(red.dimension());
 		if (!ensurePrepared(red)) {
 			return false;
 		}
@@ -484,6 +698,169 @@ public final class Scp3001Handler {
 		if (!red.getBlockState(occupied).is(com.scpmod.content.ModBlocks.SCRANTON_ANCHOR)) {
 			return false;
 		}
-		return true;
+		// 地图上不能存在未登记的虫洞（旧实现会多出一个没有安全区/悬停传送的虫洞）。
+		if (!matchesPhysical(red, afterReplace)) {
+			return false;
+		}
+		// 移除占用原虫洞位置的设备后再重启：已登记的 3 个位置保持不变，原位置不会重新长出虫洞。
+		red.setBlockAndUpdate(occupied, Blocks.AIR.defaultBlockState());
+		WORMHOLES.remove(red.dimension());
+		LAST_SWEEP.remove(red.dimension());
+		if (!ensurePrepared(red)) {
+			return false;
+		}
+		List<BlockPos> afterReleased = WORMHOLES.get(red.dimension());
+		if (afterReleased == null || !new java.util.HashSet<>(afterReleased)
+				.equals(new java.util.HashSet<>(afterReplace))) {
+			return false;
+		}
+		if (!red.getBlockState(occupied).isAir()) {
+			return false;
+		}
+		if (!matchesPhysical(red, afterReleased)) {
+			return false;
+		}
+		// 旧存档（没有坐标存档）：已加载区块里原有的虫洞应被采纳为登记位置，而不是另造一批。
+		Scp3001Wormholes.get(red).setPositions(List.of());
+		WORMHOLES.remove(red.dimension());
+		LAST_SWEEP.remove(red.dimension());
+		if (!ensurePrepared(red)) {
+			return false;
+		}
+		List<BlockPos> adopted = WORMHOLES.get(red.dimension());
+		if (adopted == null || adopted.size() != WORMHOLE_COUNT || !new java.util.HashSet<>(adopted)
+				.equals(new java.util.HashSet<>(afterReplace))) {
+			return false;
+		}
+		if (!matchesPhysical(red, adopted)) {
+			return false;
+		}
+		// 旧存档/管理员留下的未登记虫洞（索引已满）：应被删除，地图上只剩登记的 3 个。
+		BlockPos stray = findStraySpot(red, adopted);
+		if (stray == null) {
+			return false;
+		}
+		if (red.getBlockState(stray.below()).isAir()) {
+			red.setBlockAndUpdate(stray.below(), Blocks.BARRIER.defaultBlockState());
+		}
+		red.setBlockAndUpdate(stray, com.scpmod.content.ModBlocks.WORMHOLE.defaultBlockState());
+		WORMHOLES.remove(red.dimension());
+		LAST_SWEEP.remove(red.dimension());
+		if (!ensurePrepared(red)) {
+			return false;
+		}
+		List<BlockPos> cleaned = WORMHOLES.get(red.dimension());
+		if (cleaned == null || cleaned.size() != WORMHOLE_COUNT || cleaned.contains(stray)) {
+			return false;
+		}
+		if (!red.getBlockState(stray).isAir()) {
+			return false;
+		}
+		if (!matchesPhysical(red, cleaned)) {
+			return false;
+		}
+		// 坐标存档必须与运行时索引一致。
+		List<BlockPos> persisted = Scp3001Wormholes.get(red).positions();
+		if (persisted.size() != WORMHOLE_COUNT
+				|| !new java.util.HashSet<>(persisted).equals(new java.util.HashSet<>(cleaned))) {
+			return false;
+		}
+		// 圆环校验（缺 1 个虫洞时）：出生点 (0,1,0) 的非法虫洞不得被旧存档采纳/持久化，
+		// 否则玩家一进入红现实就站在虫洞上被立刻传送回去。这里同时模拟旧存档首次迁移
+		// （坐标存档为空）——旧版候选坐标会被主动找回，原点虫洞则被删除。
+		BlockPos originHole = new BlockPos(0, WALK_Y, 0);
+		BlockPos removedHole = cleaned.get(0);
+		red.setBlockAndUpdate(removedHole, Blocks.AIR.defaultBlockState());
+		red.setBlockAndUpdate(originHole, com.scpmod.content.ModBlocks.WORMHOLE.defaultBlockState());
+		Scp3001Wormholes.get(red).setPositions(List.of());
+		WORMHOLES.remove(red.dimension());
+		LAST_SWEEP.remove(red.dimension());
+		if (!ensurePrepared(red)) {
+			return false;
+		}
+		List<BlockPos> guarded = WORMHOLES.get(red.dimension());
+		if (guarded == null || guarded.size() != WORMHOLE_COUNT || guarded.contains(originHole)) {
+			return false;
+		}
+		if (!red.getBlockState(originHole).isAir()) {
+			return false;
+		}
+		for (BlockPos hole : guarded) {
+			if (!isValidHolePosition(hole)) {
+				return false;
+			}
+		}
+		if (!matchesPhysical(red, guarded)) {
+			return false;
+		}
+		List<BlockPos> guardedPersisted = Scp3001Wormholes.get(red).positions();
+		if (guardedPersisted.contains(originHole)
+				|| !new java.util.HashSet<>(guardedPersisted).equals(new java.util.HashSet<>(guarded))) {
+			return false;
+		}
+		// 读取存档时同样校验圆环：把原点虫洞写进坐标存档，重启恢复时不得采纳/持久化。
+		red.setBlockAndUpdate(originHole, com.scpmod.content.ModBlocks.WORMHOLE.defaultBlockState());
+		List<BlockPos> forged = new ArrayList<>();
+		forged.add(originHole);
+		forged.add(guarded.get(1));
+		forged.add(guarded.get(2));
+		Scp3001Wormholes.get(red).setPositions(forged);
+		WORMHOLES.remove(red.dimension());
+		LAST_SWEEP.remove(red.dimension());
+		if (!ensurePrepared(red)) {
+			return false;
+		}
+		List<BlockPos> validated = WORMHOLES.get(red.dimension());
+		if (validated == null || validated.size() != WORMHOLE_COUNT || validated.contains(originHole)) {
+			return false;
+		}
+		if (!red.getBlockState(originHole).isAir()) {
+			return false;
+		}
+		for (BlockPos hole : validated) {
+			if (!isValidHolePosition(hole)) {
+				return false;
+			}
+		}
+		if (!matchesPhysical(red, validated)) {
+			return false;
+		}
+		List<BlockPos> validatedPersisted = Scp3001Wormholes.get(red).positions();
+		return validatedPersisted.size() == WORMHOLE_COUNT
+				&& !validatedPersisted.contains(originHole)
+				&& new java.util.HashSet<>(validatedPersisted).equals(new java.util.HashSet<>(validated));
+	}
+
+	/** 已加载区块里实际存在的虫洞方块，必须与运行时索引完全一致（不允许未登记虫洞）。 */
+	private static boolean matchesPhysical(ServerLevel level, List<BlockPos> list) {
+		var physical = new java.util.HashSet<>(scanLoadedWormholes(level));
+		return physical.equals(new java.util.HashSet<>(list));
+	}
+
+	/** 找一个距现有虫洞 ≥50 格、位于选址范围内的空气位置（用于模拟旧版本遗留的多余虫洞）。 */
+	private static BlockPos findStraySpot(ServerLevel level, List<BlockPos> list) {
+		for (double dist = WORMHOLE_MAX; dist >= WORMHOLE_MIN; dist -= 5.0D) {
+			for (int degree = 0; degree < 360; degree += 3) {
+				double angle = Math.toRadians(degree);
+				int x = (int) Math.round(Math.cos(angle) * dist);
+				int z = (int) Math.round(Math.sin(angle) * dist);
+				BlockPos hole = new BlockPos(x, WALK_Y, z);
+				boolean far = true;
+				for (BlockPos other : list) {
+					if (other.distSqr(hole) < 50.0D * 50.0D) {
+						far = false;
+						break;
+					}
+				}
+				if (!far) {
+					continue;
+				}
+				level.getChunk(hole);
+				if (level.getBlockState(hole).isAir()) {
+					return hole;
+				}
+			}
+		}
+		return null;
 	}
 }
