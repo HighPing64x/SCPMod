@@ -176,6 +176,7 @@
 	"item.scpmod.lss_device": "朗-斯克兰顿稳定器（LSS）",
 	"item.scpmod.wormhole": "新虫洞",
 	"block.scpmod.scp_006": "不老泉",
+	"command.scpmod.hume.ambient.reset": "已取消本维度的环境覆盖，恢复自然休谟（基础值 + 群系/随机底噪 + 管理员区域，末地距离梯度也恢复）。",
 	"message.scpmod.scp3001.low_hume_hint": "你的自身休谟太低了——此时回到现实会被撕碎。去虫洞附近待一会儿：那里环境休谟更高，会把你的休谟慢慢拉回来。",
 	"message.scpmod.scp3001.too_low_hume": "你试图穿过虫洞，但现实会把你撕碎。留在虫洞附近缓慢提升休谟，等自身休谟恢复后再离开。",
 	"command.scpmod.region.invalid_radius": "半径无效：需满足 0 ≤ 最小半径 ≤ 最大半径，且最大半径 > 0。",

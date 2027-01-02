@@ -98,4 +98,22 @@ public class HumeDetectorBlock extends BaseEntityBlock {
 	private static int signalAt(BlockGetter level, BlockPos pos) {
 		return level.getBlockEntity(pos) instanceof HumeDetectorBlockEntity detector ? detector.signal() : 0;
 	}
+
+	/**
+	 * 拆除/被替换后输出归零。除了通知本位置周围，还要通知相邻方块的周围——
+	 * 强充能经过一层实心方块（探测器 → 石头 → 红石灯）时，灯需要再收到一次更新，
+	 * 否则把亮着的探测器直接挖掉后灯可能保持卡亮。
+	 */
+	@Override
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+		var block = state.getBlock();
+		level.updateNeighborsAt(pos, block);
+		level.updateNeighbourForOutputSignal(pos, block);
+		for (Direction direction : Direction.values()) {
+			BlockPos neighbor = pos.relative(direction);
+			level.updateNeighborsAt(neighbor, block);
+			level.updateNeighbourForOutputSignal(neighbor, block);
+		}
+	}
 }

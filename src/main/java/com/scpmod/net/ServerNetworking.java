@@ -49,12 +49,15 @@ public final class ServerNetworking {
 					active ? "message.scpmod.anchor.on" : "message.scpmod.anchor.off"));
 			level.playSound(null, pos, active ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE,
 					SoundSource.BLOCKS, 1.0F, 1.0F);
-			// 广播给所有在线玩家：开着同一面板的其他人会立刻看到最新状态
-			// （客户端只更新同位置已打开的面板，open=false 不会给没打开的人弹窗）。
+			// 只广播给**同一维度**的在线玩家：开着同一面板的其他人会立刻看到最新状态
+			// （客户端还会按「维度 + 坐标」匹配面板，open=false 不会给没打开的人弹窗）。
+			// 不能发给其他维度的玩家：不同维度的同坐标可能是另一台现实锚。
 			var server = level.getServer();
 			if (server != null) {
 				for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
-					ServerPlayNetworking.send(viewer, anchor.buildPanelPayload(viewer, false));
+					if (viewer.level().dimension().equals(level.dimension())) {
+						ServerPlayNetworking.send(viewer, anchor.buildPanelPayload(viewer, false));
+					}
 				}
 			}
 		});

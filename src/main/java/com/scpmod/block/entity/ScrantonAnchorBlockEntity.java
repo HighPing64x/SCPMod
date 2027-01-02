@@ -43,12 +43,13 @@ public class ScrantonAnchorBlockEntity extends BlockEntity {
 
 	/** 生成右键面板的数据快照：设备处的环境休谟、玩家自身休谟、激活状态（Q48）。 */
 	public AnchorPanelPayload buildPanelPayload(ServerPlayer player, boolean open) {
+		String dimension = level == null ? "minecraft:overworld" : level.dimension().identifier().toString();
 		if (level instanceof ServerLevel serverLevel) {
 			double ambient = HumeField.sample(serverLevel, worldPosition).ambient();
-			return new AnchorPanelPayload(worldPosition, ambient, PlayerHume.get(player), active, open);
+			return new AnchorPanelPayload(worldPosition, dimension, ambient, PlayerHume.get(player), active, open);
 		}
 		double own = PlayerHume.get(player);
-		return new AnchorPanelPayload(worldPosition, own, own, active, open);
+		return new AnchorPanelPayload(worldPosition, dimension, own, own, active, open);
 	}
 
 	private void syncRegistration() {

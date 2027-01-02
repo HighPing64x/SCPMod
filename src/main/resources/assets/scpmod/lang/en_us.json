@@ -176,6 +176,7 @@
 	"item.scpmod.lss_device": "Lang-Scranton Stabilizer (LSS)",
 	"item.scpmod.wormhole": "New Wormhole",
 	"block.scpmod.scp_006": "Spring of Eternal Life",
+	"command.scpmod.hume.ambient.reset": "Cleared this dimension's Hume override; natural values are restored (base + biome/noise + regions, including the End distance gradient).",
 	"message.scpmod.scp3001.low_hume_hint": "Your own Hume is too low - reality would tear you apart right now. Stay near a wormhole for a while: the denser Hume there will slowly pull yours back up.",
 	"message.scpmod.scp3001.too_low_hume": "You try to pass through the wormhole, but reality would tear you apart. Stay near the wormhole to slowly raise your Hume, then leave once it has recovered.",
 	"command.scpmod.region.invalid_radius": "Invalid radius: need 0 <= min <= max and max > 0.",

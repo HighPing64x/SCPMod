@@ -19,13 +19,15 @@ public class AnchorPanelScreen extends Screen {
 	private static final int PANEL_H = 140;
 
 	private final BlockPos pos;
+	private final String dimension;
 	private double ambient;
 	private double own;
 	private boolean active;
 
-	public AnchorPanelScreen(BlockPos pos, double ambient, double own, boolean active) {
+	public AnchorPanelScreen(BlockPos pos, String dimension, double ambient, double own, boolean active) {
 		super(Component.translatable("screen.scpmod.anchor.title"));
 		this.pos = pos;
+		this.dimension = dimension == null ? "" : dimension;
 		this.ambient = ambient;
 		this.own = own;
 		this.active = active;
@@ -33,6 +35,11 @@ public class AnchorPanelScreen extends Screen {
 
 	public BlockPos pos() {
 		return pos;
+	}
+
+	/** 面板所对应的维度 ID；与坐标一起才能唯一确定现实锚。 */
+	public String dimension() {
+		return dimension;
 	}
 
 	public void update(double ambient, double own, boolean active) {

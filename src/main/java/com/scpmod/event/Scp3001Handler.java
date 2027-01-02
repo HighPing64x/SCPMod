@@ -211,7 +211,9 @@ public final class Scp3001Handler {
 		List<BlockPos> placed = new ArrayList<>();
 		java.util.Random random = new java.util.Random(level.getSeed() ^ 0x3001L);
 		int attempts = 0;
-		while (placed.size() < WORMHOLE_COUNT && attempts < 200) {
+		// 候选位置若被其他方块/设备占用则跳过（不覆盖），继续用同一个确定性随机序列找下一个空位。
+		// 这样重启后同一组位置会被稳定恢复；被管理员改动的位置也不会被覆盖回虫洞。
+		while (placed.size() < WORMHOLE_COUNT && attempts < 2000) {
 			attempts++;
 			double angle = random.nextDouble() * Math.PI * 2.0D;
 			double dist = WORMHOLE_MIN + random.nextDouble() * (WORMHOLE_MAX - WORMHOLE_MIN);
@@ -229,6 +231,16 @@ public final class Scp3001Handler {
 				continue;
 			}
 			level.getChunk(hole);
+			var existing = level.getBlockState(hole);
+			if (existing.is(com.scpmod.content.ModBlocks.WORMHOLE)) {
+				// 已存在的虫洞（例如重启前摆放的）直接收入索引。
+				placed.add(hole);
+				continue;
+			}
+			if (!existing.isAir()) {
+				// 该位置被现实锚/探测器/管理员方块等占用：不覆盖，换下一个候选位置。
+				continue;
+			}
 			BlockPos ground = hole.below();
 			if (level.getBlockState(ground).isAir()) {
 				level.setBlockAndUpdate(ground, Blocks.BARRIER.defaultBlockState());
@@ -332,7 +344,6 @@ public final class Scp3001Handler {
 		}
 		boolean prepared = prepare(target);
 		BlockPos spawn = new BlockPos(0, WALK_Y, 0);
-		target.setBlockAndUpdate(new BlockPos(1, WALK_Y, 0), com.scpmod.content.ModBlocks.LSS_PANEL.defaultBlockState());
 		player.teleportTo(target, 0.5D, WALK_Y, 0.5D, java.util.Set.of(), player.getYRot(), player.getXRot(), false);
 		DECAY_COUNTERS.remove(player.getUUID());
 
@@ -452,6 +463,27 @@ public final class Scp3001Handler {
 			return false;
 		}
 		List<BlockPos> after = WORMHOLES.get(red.dimension());
-		return after != null && after.equals(before);
+		if (after == null || !after.equals(before)) {
+			return false;
+		}
+		// 固定生成点不覆盖已有设备：把其中一个虫洞位置换成现实锚，模拟"管理员在这里放了设备"，
+		// 再模拟重启恢复 —— 该位置必须保持现实锚，虫洞另寻空位补足 3 个。
+		BlockPos occupied = before.get(0);
+		red.setBlockAndUpdate(occupied, com.scpmod.content.ModBlocks.SCRANTON_ANCHOR.defaultBlockState());
+		WORMHOLES.remove(red.dimension());
+		if (!ensurePrepared(red)) {
+			return false;
+		}
+		List<BlockPos> afterReplace = WORMHOLES.get(red.dimension());
+		if (afterReplace == null || afterReplace.size() != WORMHOLE_COUNT) {
+			return false;
+		}
+		if (afterReplace.contains(occupied)) {
+			return false;
+		}
+		if (!red.getBlockState(occupied).is(com.scpmod.content.ModBlocks.SCRANTON_ANCHOR)) {
+			return false;
+		}
+		return true;
 	}
 }

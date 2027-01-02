@@ -338,12 +338,18 @@ public final class ScpCommand {
 													return ok ? 1 : 0;
 												}))))
 						.then(Commands.literal("ambient")
+								.then(Commands.literal("reset").executes(context -> {
+									com.scpmod.hume.HumeField.override(context.getSource().getLevel().dimension(), null);
+									context.getSource().sendSuccess(() -> Component.translatable(
+											"command.scpmod.hume.ambient.reset"), true);
+									return 1;
+								}))
 								.then(Commands.argument("value", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0D, 2000.0D))
 										.executes(context -> {
 											double value = com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(context, "value");
 											com.scpmod.hume.HumeField.override(context.getSource().getLevel().dimension(), value);
 											context.getSource().sendSuccess(() -> Component.literal(
-													"本维度环境休谟已设为 " + com.scpmod.hume.Hume.format(value)), true);
+													"本维度环境休谟已精确覆盖为 " + com.scpmod.hume.Hume.format(value) + "（/scp hume ambient reset 恢复自然值）"), true);
 											return 1;
 										}))))
 				.then(Commands.literal("humes_region")

@@ -44,10 +44,12 @@ public class ScpModClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
 				AnchorPanelPayload.TYPE, (payload, context) -> context.client().execute(() -> {
 					Minecraft minecraft = context.client();
-					if (minecraft.gui.screen() instanceof AnchorPanelScreen screen && screen.pos().equals(payload.pos())) {
+					if (minecraft.gui.screen() instanceof AnchorPanelScreen screen
+							&& screen.pos().equals(payload.pos())
+							&& screen.dimension().equals(payload.dimension())) {
 						screen.update(payload.ambient(), payload.own(), payload.active());
 					} else if (payload.open() && minecraft.player != null) {
-						minecraft.setScreenAndShow(new AnchorPanelScreen(payload.pos(),
+						minecraft.setScreenAndShow(new AnchorPanelScreen(payload.pos(), payload.dimension(),
 								payload.ambient(), payload.own(), payload.active()));
 					}
 				}));
